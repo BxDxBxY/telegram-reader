@@ -131,26 +131,28 @@ if not defined PY exit /b 1
 call :derive_admin_key
 set "UWED_BOT_TOKEN=!UWED_HELPDESK_TOKEN!"
 > "server.log" echo [start] %date% %time% on %COMPUTERNAME%
-call :tg "UWED: engine started on %COMPUTERNAME%. Opening tunnel..."
+call :tg "UWED: engine started on %COMPUTERNAME%."
 :LOOP
-echo [tunnel] opening public tunnel...
+echo [tunnel] trying public tunnel (optional)...
 call :start_tunnel
 call :get_url
-if not defined TUNNEL_URL (
-    echo [warn] no tunnel yet, retry in 10s
-    >> "server.log" echo [WARN] no tunnel yet
-    call :tg "UWED: tunnel not up yet, retrying..."
+set "RELAYARG="
+if defined TUNNEL_URL (
+    set RELAYARG=--relay-url "!TUNNEL_URL!"
+    echo [ok] tunnel up: !TUNNEL_URL!  -  live relay + sync
+    >> "server.log" echo [READY] !TUNNEL_URL!
+    call :tg "UWED: tunnel up. Live relay + sync running."
+) else (
+    echo [info] tunnel unavailable - running SYNC-ONLY. Mini App still updates every %UWED_SYNC_INTERVAL_MINS% min.
+    >> "server.log" echo [INFO] no tunnel - sync-only
     taskkill /f /im cloudflared.exe >nul 2>nul
-    timeout /t 10 >nul
-    goto LOOP
+    call :tg "UWED: tunnel blocked by this network - running SYNC-ONLY. Mini App still gets fresh data every %UWED_SYNC_INTERVAL_MINS% min."
 )
-echo [ready] tunnel: %TUNNEL_URL%  -  starting server + sync
->> "server.log" echo [READY] %TUNNEL_URL%
-call :tg "UWED: tunnel up. Starting server + sync now."
-"%PY%" %PYARGS% "%SERVER_PY%" --relay-url "%TUNNEL_URL%" 2>&1
-echo [watchdog] server stopped, restart in 5s
-call :tg "UWED: server stopped, auto-restarting in 5s."
-timeout /t 5 >nul
+echo [run] starting campus server + sync (keep window minimized)...
+"%PY%" %PYARGS% "%SERVER_PY%" !RELAYARG! 2>&1
+echo [watchdog] server stopped, restarting in 10s
+call :tg "UWED: server stopped, auto-restarting in 10s."
+timeout /t 10 >nul
 goto LOOP
 
 
@@ -218,7 +220,7 @@ goto ensure_cf_loop
 tasklist /fi "imagename eq cloudflared.exe" 2>nul | find /i "cloudflared.exe" >nul
 if not errorlevel 1 goto :eof
 del "%CF_LOG%" >nul 2>nul
-start "" /b cmd /c ""%INSTALL_DIR%\%CF_EXE%" tunnel --no-autoupdate --protocol http2 --url http://localhost:%PORT% > "%CF_LOG%" 2>&1"
+start "" /b cmd /c ""%INSTALL_DIR%\%CF_EXE%" tunnel --no-autoupdate --url http://localhost:%PORT% > "%CF_LOG%" 2>&1"
 goto :eof
 
 :get_url
