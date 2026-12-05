@@ -511,13 +511,16 @@ async function collectSpecialEventsFor(type, id, liveEvents, startTime, lang) {
         if (e.instructor) { teacherKey = String(e.instructor).toLowerCase().split(" ")[0]; break; }
       }
     }
+  } else if (String(id).startsWith("grp:") || String(id).startsWith("grp_")) {
+    // Explicit group view: match ONLY this group, so a parallel exam of the same
+    // course for a co-scheduled sibling group doesn't leak in.
+    groups.add(String(id).replace(/^grp[:_]/, "").toLowerCase());
   } else {
     for (const e of liveEvents || []) {
       if (e.groups) String(e.groups).split(/[",]+/).forEach((g) => { g = g.trim().toLowerCase(); if (g) groups.add(g); });
     }
     const stu = snap && (snap.students || []).find((s) => s.id === id || s.student_id === id);
     if (stu) { const g = String(stu.group || stu.group_name || "").trim().toLowerCase(); if (g) groups.add(g); }
-    if (String(id).startsWith("grp:") || String(id).startsWith("grp_")) groups.add(String(id).replace(/^grp[:_]/, "").toLowerCase());
   }
   if (T !== "TEACHER" && groups.size === 0) return [];
   if (T === "TEACHER" && !teacherKey && !teacherId) return [];
