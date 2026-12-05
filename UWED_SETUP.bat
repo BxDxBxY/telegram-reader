@@ -55,6 +55,18 @@ echo        UWED CAMPUS - one-time setup (installs + auto-start)
 echo ======================================================================
 echo.
 
+REM --- clean up ANY old copies/agents so nothing conflicts or overwrites ---
+echo [0/6] Removing old versions (agents, terminals, autostart)...
+taskkill /f /im cloudflared.exe >nul 2>nul
+taskkill /f /im python.exe >nul 2>nul
+taskkill /f /im pythonw.exe >nul 2>nul
+set "STARTDIR=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
+del "%STARTDIR%\uwed_campus_server.bat" >nul 2>nul
+del "%STARTDIR%\start_agent.bat" >nul 2>nul
+del "%STARTDIR%\run_campus_server.bat" >nul 2>nul
+del "%STARTDIR%\run_polite_mirror.bat" >nul 2>nul
+del "%STARTDIR%\START_UWED.bat" >nul 2>nul
+
 REM token: prompt only if we still have none
 if not defined UWED_HELPDESK_TOKEN (
     echo  Paste your Telegram bot token once ^(same one set in Vercel
