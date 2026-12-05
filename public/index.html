@@ -1390,6 +1390,30 @@
       background: rgba(245, 158, 11, 0.22);
       color: #fbbf24;
     }
+    /* Event-kind badges (exam / consultation / club / event / online) */
+    .kbadge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 3px 7px;
+      border-radius: 999px;
+      margin: 2px 4px 2px 0;
+      white-space: nowrap;
+      letter-spacing: .2px;
+    }
+    .kbadge-exam { background: #ef4444; color: #fff; box-shadow: 0 2px 8px -2px rgba(239,68,68,.6); }
+    .kbadge-consult { background: #3b82f6; color: #fff; }
+    .kbadge-club { background: #a855f7; color: #fff; }
+    .kbadge-event { background: #f59e0b; color: #1a1205; }
+    .kbadge-online { background: #10b981; color: #052e1f; }
+    /* Exam emphasis on slot rows and room cards */
+    .slot-row.exam, .room-card.is-exam {
+      border-color: rgba(239,68,68,.55) !important;
+      background: linear-gradient(180deg, rgba(239,68,68,.14), rgba(239,68,68,.05)) !important;
+    }
+    .slot-row.exam .slot-subj { color: #fca5a5; }
+    .slot-topic { font-size: 11.5px; opacity: .72; margin-top: 2px; font-style: italic; }
     .room-specs {
       font-size: 11px;
       color: var(--text-muted);
@@ -7971,17 +7995,24 @@
           } else {
             const subj = toNewUz(ev.t || "—");
             const instr = toNewUz(ev.i || "");
+            const k = classKind(ev);
+            const headBadge = k.isExam
+              ? `<span class="badge kbadge-exam">📝 ${k.label}</span>`
+              : `<span class="badge badge-busy">${t.busyBadge}</span>`;
+            const topic = (ev.ln && ev.ln !== ev.t) ? `<div class="slot-topic">📖 ${toNewUz(ev.ln)}</div>` : "";
             return `
-              <div class="room-card is-busy" style="opacity: 0.84;" onclick="openRoomModal('${r.id}')">
+              <div class="room-card is-busy ${k.isExam ? "is-exam" : ""}" style="opacity: 0.9;" onclick="openRoomModal('${r.id}')">
                 <div>
                   <div class="room-head">
                     <span class="room-code" style="font-size:18px;">${r.name}</span>
-                    <span class="badge badge-busy">${t.busyBadge}</span>
+                    ${headBadge}
                   </div>
                   <div class="room-specs">${specs}</div>
                 </div>
                 <div>
                   <div class="room-foot"><b>${subj}</b>${instr ? " · " + instr : ""}</div>
+                  ${topic}
+                  ${kindBadges(ev)}
                   ${dotsHtml}
                   ${crowdHtml}
                 </div>
@@ -10185,6 +10216,34 @@
       renderModalContent();
     }
 
+    // Classify a schedule event by its study_type / format so exams,
+    // consultations, clubs and online classes are shown distinctly.
+    function classKind(ev) {
+      if (!ev) return { cls: "", icon: "", label: "", online: false, isExam: false };
+      const st = String(ev.study_type || ev.st || "").toUpperCase();
+      const lf = String(ev.lesson_format || ev.lf || "").toUpperCase();
+      const online = lf === "ONLINE";
+      const L = STATE.lang;
+      const pick = (ru, uz, en) => (L === "ru" ? ru : L === "en" ? en : uz);
+      if (/MIDTERM|FINAL|EXAM/.test(st))
+        return { cls: "exam", icon: "📝", label: pick("ЭКЗАМЕН", "IMTIHON", "EXAM"), online, isExam: true };
+      if (st === "CONSULTATION")
+        return { cls: "consult", icon: "💬", label: pick("Консультация", "Konsultatsiya", "Consultation"), online, isExam: false };
+      if (st === "CLUB")
+        return { cls: "club", icon: "⭐", label: pick("Клуб", "Klub", "Club"), online, isExam: false };
+      if (st === "EVENTS")
+        return { cls: "event", icon: "🎉", label: pick("Событие", "Tadbir", "Event"), online, isExam: false };
+      return { cls: "", icon: "", label: "", online, isExam: false };
+    }
+    // Small HTML badge(s) for an event's kind + online flag.
+    function kindBadges(ev) {
+      const k = classKind(ev);
+      let h = "";
+      if (k.label) h += `<span class="kbadge kbadge-${k.cls}">${k.icon} ${k.label}</span>`;
+      if (k.online) h += `<span class="kbadge kbadge-online">🌐 ${STATE.lang === "ru" ? "онлайн" : "online"}</span>`;
+      return h;
+    }
+
     function renderModalContent() {
       const t = T();
       const isRu = STATE.lang === "ru";
@@ -10311,14 +10370,15 @@
             if (ev) {
               const sk = `rm_${sid}`;
               _modalSlotCache[sk] = { ev, slot: s, roomName: rName };
-              const midtermBadge = ev.st === "MIDTERM" ? `<span style="background:rgba(244,63,94,0.2);color:#fb7185;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:800;margin-left:5px;">MIDTERM</span>` : "";
+              const _k = classKind(ev);
               const meta = [ev.c, ev.grp ? `👥 ${ev.grp}` : "", toNewUz(ev.sp), toNewUz(ev.i)].filter(Boolean).join(" · ");
               const topic = ev.ln && ev.ln !== ev.t ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${toNewUz(ev.ln)}</div>` : "";
               return `
-                <div class="slot-row busy" onclick="openClassDetailBySlot('${sk}')">
+                <div class="slot-row busy ${_k.cls}" onclick="openClassDetailBySlot('${sk}')">
                   <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
                   <div class="slot-info">
-                    <div class="slot-subj">${toNewUz(ev.t || "—")}${midtermBadge}</div>
+                    <div class="slot-subj">${toNewUz(ev.t || "—")}</div>
+                    ${kindBadges(ev)}
                     ${topic}
                     <div class="slot-meta">${meta}</div>
                     <div class="slot-tap-hint">ℹ️ ${tapHintTxt}</div>
@@ -10370,7 +10430,7 @@
           // CASE 1: CLASH between class and registered campus event!
           if (ev && matchingEvent) {
             const rm = ev.room_number || "?";
-            const midtermBadge = ev.study_type === "MIDTERM" ? `<span style="background:rgba(244,63,94,0.2);color:#fb7185;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:800;margin-left:5px;">MIDTERM</span>` : "";
+            const midtermBadge = " " + kindBadges(ev);
             const meta = [`🚪 ${rm}`, toNewUz(ev.instructor), ev.code, ev.groups ? `👥 ${ev.groups}` : "", toNewUz(ev.speciality_names)].filter(Boolean).join(" · ");
             const topic = ev.lesson_name && ev.lesson_name !== ev.title ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${toNewUz(ev.lesson_name)}</div>` : "";
             return `
@@ -10418,7 +10478,7 @@
             const sk = `ps_${sid}`;
             _modalSlotCache[sk] = { ev, slot: s, roomName: ev.room_number || "" };
             const rm = ev.room_number || "?";
-            const midtermBadge = ev.study_type === "MIDTERM" ? `<span style="background:rgba(244,63,94,0.2);color:#fb7185;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:800;margin-left:5px;">MIDTERM</span>` : "";
+            const midtermBadge = " " + kindBadges(ev);
             const meta = [`🚪 ${rm}`, toNewUz(ev.instructor), ev.code, ev.groups ? `👥 ${ev.groups}` : "", toNewUz(ev.speciality_names)].filter(Boolean).join(" · ");
             const topic = ev.lesson_name && ev.lesson_name !== ev.title ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${toNewUz(ev.lesson_name)}</div>` : "";
             return `
