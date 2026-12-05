@@ -645,6 +645,47 @@ function uwedGet(apiPath, query = {}, lang = "uz") {
   });
 }
 
+// Fetch the MERGED schedule from our own /api/uwed events endpoint, which pulls
+// live data from manage.uwed.uz AND merges in exams / special sessions (these
+// never appear in the raw STUDENT/TEACHER feed). Falls back to null on any
+// failure so callers can hit UWED directly.
+function internalEventsGet(baseWebappUrl, type, id, lang) {
+  return new Promise((resolve) => {
+    try {
+      const u = new URL(`${baseWebappUrl}api/uwed`);
+      u.searchParams.set("action", "events");
+      u.searchParams.set("type", type);
+      u.searchParams.set("id", id);
+      u.searchParams.set("lang", lang || "uz");
+      const r = https.request(
+        u,
+        {
+          method: "GET",
+          headers: { "x-uwed-client": "uwed-helpdesk-v3", "User-Agent": "uwed-helpdesk-bot", Accept: "application/json" },
+          timeout: 20000,
+        },
+        (res) => {
+          const chunks = [];
+          res.on("data", (d) => chunks.push(d));
+          res.on("end", () => {
+            try {
+              const j = JSON.parse(Buffer.concat(chunks).toString("utf-8"));
+              resolve(j && Array.isArray(j.data) ? j : null);
+            } catch (_) {
+              resolve(null);
+            }
+          });
+        }
+      );
+      r.on("error", () => resolve(null));
+      r.on("timeout", () => { r.destroy(); resolve(null); });
+      r.end();
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
 function tgApi(method, payload) {
   return new Promise((resolve) => {
     const body = JSON.stringify(payload || {});
@@ -1179,16 +1220,20 @@ async function formatPersonScheduleView(snap, pCode, id, day, lang, baseWebappUr
     ? tr.teacherWord
     : `${tr.studentWord} (${id.slice(0, 8)})`;
 
-  const evRes = await uwedGet(
-    "/timetable/public/v1/events/list",
-    {
-      request_id: id,
-      type,
-      start_time: getTashkentMonday(),
-    },
-    lang
-  );
-  const list = Array.isArray(evRes.data) ? evRes.data : [];
+  // Prefer our own merged endpoint (live schedule + exams / special sessions);
+  // fall back to a direct UWED call if that is unavailable.
+  let list = [];
+  const merged = await internalEventsGet(baseWebappUrl, type, id, lang);
+  if (merged && Array.isArray(merged.data)) {
+    list = merged.data;
+  } else {
+    const evRes = await uwedGet(
+      "/public/timetable/v1/events/list",
+      { request_id: id, type, start_time: getTashkentMonday() },
+      lang
+    );
+    list = Array.isArray(evRes.data) ? evRes.data : [];
+  }
   const radarLine = buildPersonRadarLine(snap, list, lang);
 
   const bySlot = {};
@@ -1211,8 +1256,13 @@ async function formatPersonScheduleView(snap, pCode, id, day, lang, baseWebappUr
     const isNow = day === cur.day && sid === cur.slot ? " 👈" : "";
     const ev = bySlot[sid];
     if (ev) {
-      const isMidterm = ev.study_type === "MIDTERM" || /oraliq|midterm/i.test(ev.lesson_name || "");
-      const badge = isMidterm ? "📝 [MIDTERM] " : "";
+      const _st = String(ev.study_type || "").toUpperCase();
+      const _ln = String(ev.lesson_name || "");
+      let badge = "";
+      if (_st === "MIDTERM" || _st === "FINAL" || /oraliq|midterm|final|imtihon/i.test(_ln)) badge = "📝 [EXAM] ";
+      else if (_st === "CONSULTATION") badge = "💬 [CONSULT] ";
+      else if (_st === "EVENTS") badge = "🔔 [EVENT] ";
+      else if (_st === "CLUB") badge = "⭐️ [CLUB] ";
       const meta = [
         `🚪 <code>${ev.room_number || "?"}</code>`,
         ev.code,
@@ -3013,8 +3063,8 @@ module.exports = async (req, res) => {
 
       // Live search teacher / student
       const [tRes, sRes] = await Promise.all([
-        uwedGet("/timetable/public/v1/search/teachers", { search: text }, lang),
-        uwedGet("/education/public/v1/student/search/for-timetable", { search: text }, lang),
+        uwedGet("/public/timetable/v1/search/teachers", { search: text }, lang),
+        uwedGet("/public/education/v1/student/search/for-timetable", { search: text }, lang),
         recordTelemetry({ user: from, action: "bot_search", detail: text, source: "bot" }),
       ]);
       let teachers = Array.isArray(tRes.data) ? tRes.data.slice(0, 5) : [];
@@ -3570,7 +3620,7 @@ module.exports = async (req, res) => {
         const label = tMatch ? tMatch.full_name : `${type} ${id.slice(0, 8)}`;
         const mondayStr = getTashkentMonday();
         const evRes = await uwedGet(
-          "/timetable/public/v1/events/list",
+          "/public/timetable/v1/events/list",
           { request_id: id, type, start_time: mondayStr },
           lang
         );
