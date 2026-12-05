@@ -128,6 +128,10 @@ REM ====================================================================
 powercfg /change standby-timeout-ac 0 >nul 2>nul
 call :find_python
 if not defined PY exit /b 1
+REM keep the campus server up to date (best-effort; keep existing copy if offline)
+call :download "%SERVER_SRC%" "%SERVER_PY%.new" "server update"
+if exist "%SERVER_PY%.new" for %%A in ("%SERVER_PY%.new") do if %%~zA GTR 20000 move /y "%SERVER_PY%.new" "%SERVER_PY%" >nul
+del "%SERVER_PY%.new" >nul 2>nul
 call :derive_admin_key
 set "UWED_BOT_TOKEN=!UWED_HELPDESK_TOKEN!"
 > "server.log" echo [start] %date% %time% on %COMPUTERNAME%
