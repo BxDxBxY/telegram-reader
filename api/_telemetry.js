@@ -950,14 +950,16 @@ async function saveSnapshotToDb(snapshotData, source = "office_pc") {
   };
   await saveDb(db, true);
 
-  // Save into GitHub Gist file campus_snapshot.json
-  await ghRequest("PATCH", `/gists/${GIST_ID}`, {
+  // Save into GitHub Gist file campus_snapshot.json and verify it persisted.
+  const patchRes = await ghRequest("PATCH", `/gists/${GIST_ID}`, {
     files: {
       "campus_snapshot.json": {
         content: JSON.stringify(validSnapshot),
       },
     },
   });
+  // A real success returns the gist object (id/files). An error body has .message.
+  validSnapshot._persisted = Boolean(patchRes && (patchRes.id || patchRes.files) && !patchRes.message);
 
   return validSnapshot;
 }
