@@ -624,6 +624,7 @@ module.exports = async (req, res) => {
 
       return res.status(200).json({
         success: true,
+        persisted: saved._persisted !== false,
         updated_at: saved.updated_at,
         source: saved.source,
         counts: {

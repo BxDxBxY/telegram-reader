@@ -294,8 +294,10 @@ async function uwedGet(pathWithDoubleSlash, query = {}, lang = "uz", host = UWED
             instructor: e.i,
             room_number: e.r,
             groups: e.g,
-            type: "PRACTICE",
-            study_type: "LESSON",
+            type: e.ty || "PRACTICE",
+            study_type: e.st || "ACADEMIC",
+            lesson_name: e.ln || "",
+            lesson_format: e.lf || "",
           }));
           return { success: true, data: normalized, fallback: true };
         }
@@ -315,8 +317,10 @@ async function uwedGet(pathWithDoubleSlash, query = {}, lang = "uz", host = UWED
                     instructor: e.i,
                     room_number: e.r,
                     groups: e.g,
-                    type: "PRACTICE",
-                    study_type: "LESSON",
+                    type: e.ty || "PRACTICE",
+                    study_type: e.st || "ACADEMIC",
+                    lesson_name: e.ln || "",
+                    lesson_format: e.lf || "",
                   });
                 }
               }
@@ -355,8 +359,10 @@ async function uwedGet(pathWithDoubleSlash, query = {}, lang = "uz", host = UWED
                     instructor: e.i,
                     room_number: e.r,
                     groups: e.g,
-                    type: "PRACTICE",
-                    study_type: "LESSON",
+                    type: e.ty || "PRACTICE",
+                    study_type: e.st || "ACADEMIC",
+                    lesson_name: e.ln || "",
+                    lesson_format: e.lf || "",
                   });
                 }
               }
@@ -791,9 +797,10 @@ module.exports = async (req, res) => {
                     tid: "",
                     c: "",
                     sp: "",
-                    lt: "PRACTICE",
-                    st: "LESSON",
-                    ln: "",
+                    lt: String(e.ty || "PRACTICE").trim(),
+                    st: String(e.st || "ACADEMIC").trim(),
+                    ln: String(e.ln || "").trim(),
+                    lf: String(e.lf || "").trim(),
                     grp: String(e.g || "").trim(),
                   };
                 }

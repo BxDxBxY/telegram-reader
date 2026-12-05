@@ -276,6 +276,9 @@ class CampusFetcher:
                 return rid, []
             cleaned = []
             for e in evs:
+                ln = e.get("lesson_name") or ""
+                if isinstance(ln, str) and len(ln) > 160:
+                    ln = ln[:160]
                 cleaned.append({
                     "d": e.get("week_day"),
                     "s": e.get("slot_id"),
@@ -283,6 +286,11 @@ class CampusFetcher:
                     "i": e.get("instructor"),
                     "g": e.get("groups"),
                     "r": e.get("room_number"),
+                    # extra fields so the apps can show exams, topics and online/offline
+                    "st": e.get("study_type"),      # ACADEMIC / MIDTERM / CONSULTATION / CLUB / EVENTS / TRIMESTER
+                    "ty": e.get("type"),            # LECTURE / SEMINAR / PRACTICE / ...
+                    "ln": ln,                       # lesson topic
+                    "lf": e.get("lesson_format"),   # ONLINE / OFFLINE
                 })
             return rid, cleaned
 
@@ -348,13 +356,21 @@ def upload_snapshot_to_vercel(snapshot: dict[str, Any], trigger_source: str = "c
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("success"):
                 counts = data.get("counts", {})
-                print(f"[{ts_now}] [SUCCESS] Live update synced with Vercel!")
+                persisted = data.get("persisted", True)
+                tag = "SUCCESS" if persisted else "SUCCESS (NOT PERSISTED)"
+                print(f"[{ts_now}] [{tag}] Live update synced with Vercel!")
                 print(f"          Rooms: {counts.get('rooms')} | Teachers: {counts.get('teachers')} | Students: {len(snapshot.get('students', []))} | Events: {counts.get('events')}")
-                notify_admin(
-                    f"✅ Синхронизация OK ({ts_now})\n"
-                    f"Аудитории: {counts.get('rooms')} | Преподаватели: {counts.get('teachers')} | "
-                    f"Студенты: {len(snapshot.get('students', []))} | Пары: {counts.get('events')}"
-                )
+                if persisted:
+                    notify_admin(
+                        f"✅ Синхронизация OK ({ts_now})\n"
+                        f"Аудитории: {counts.get('rooms')} | Преподаватели: {counts.get('teachers')} | "
+                        f"Студенты: {len(snapshot.get('students', []))} | Пары: {counts.get('events')}"
+                    )
+                else:
+                    notify_admin(
+                        f"⚠️ Синхронизация прошла, но облако НЕ сохранило данные ({ts_now}).\n"
+                        f"Проверь TELEMETRY_GH_TOKEN в Vercel (токен GitHub для Gist истёк/нет прав)."
+                    )
                 return True
             notify_admin(f"⚠️ Vercel отклонил снапшот ({ts_now}): {str(data)[:300]}")
     except Exception as e:
@@ -413,29 +429,10 @@ def perform_sync(fetcher: CampusFetcher, reason: str = "scheduled") -> bool:
                         pass
                 return upload_snapshot_to_vercel(snapshot, trigger_source=f"campus_server_{reason}")
             else:
-                print("[!] Warning: Received incomplete data from UWED network.")
-                return _sync_from_local_backup(reason)
+                print("[!] Warning: Received incomplete data from UWED network. Will retry.")
         except Exception as e:
             print(f"[!] Sync exception: {e}")
-            return _sync_from_local_backup(reason)
-
-
-def _sync_from_local_backup(reason: str = "scheduled") -> bool:
-    """Network/intranet failed: fall back to the full local snapshot copy so the
-    Mini App keeps showing the last known data instead of going empty."""
-    backup = Path(__file__).resolve().parent / "last_snapshot.json"
-    try:
-        if backup.exists():
-            snap = json.loads(backup.read_text(encoding="utf-8"))
-            if snap.get("rooms") and snap.get("slots"):
-                global latest_snapshot
-                latest_snapshot = snap
-                print(f"[Backup] Using local copy ({len(snap.get('rooms', []))} rooms) from last_snapshot.json")
-                return upload_snapshot_to_vercel(snap, trigger_source=f"campus_server_{reason}_local_backup")
-    except Exception as e:
-        print(f"[Backup] Could not read local backup: {e}")
-    print("[!] No usable local backup yet. Will retry next cycle.")
-    return False
+        return False
 
 
 # ==============================================================================
