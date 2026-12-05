@@ -13,7 +13,10 @@ REM --- Your bot token (filled only in the copy sent to you; repo = blank) -
 set "EMBED_TOKEN=__PASTE_BOT_TOKEN_HERE__"
 
 REM --- fixed settings ----------------------------------------------------
-set "INSTALL_DIR=%LOCALAPPDATA%\UWEDCampus"
+REM Admin -> install system-wide for ALL users (ProgramData + SYSTEM task).
+REM Non-admin -> install for THIS user only (LocalAppData + per-user autostart).
+net session >nul 2>&1
+if not errorlevel 1 ( set "ISADMIN=1" & set "INSTALL_DIR=%ProgramData%\UWEDCampus" ) else ( set "ISADMIN=" & set "INSTALL_DIR=%LOCALAPPDATA%\UWEDCampus" )
 set "PORT=8080"
 set "SERVER_PY=uwed_campus_server.py"
 set "CF_EXE=cloudflared.exe"
@@ -103,11 +106,33 @@ if exist "%INSTALL_DIR%\%CF_EXE%" for %%A in ("%INSTALL_DIR%\%CF_EXE%") do if %%
 if not defined CF_OK ( echo [ERROR] cloudflared incomplete. Re-run to resume. & pause & exit /b 1 )
 echo       Server + tunnel ready.
 
-echo [6/7] Installing hidden auto-start for future boots...
+echo [6/7] Installing SYSTEM-WIDE hidden auto-start (every user, every boot)...
 call :write_vbs "%INSTALL_DIR%\%VBSFILE%"
-copy /y "%INSTALL_DIR%\%VBSFILE%" "%STARTUP_VBS%" >nul
-echo       Done (on reboot it runs hidden automatically).
+REM remove any old per-user autostart entries (both Startup folders) + old task
+del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\UWED_Campus.vbs" >nul 2>nul
+del "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Startup\UWED_Campus.vbs" >nul 2>nul
+schtasks /delete /tn "UWEDCampus" /f >nul 2>nul
+REM scheduled task: runs hidden AT SYSTEM STARTUP as SYSTEM -> works for ANY user,
+REM even before anyone logs in, and needs NO admin rights after this one-time setup.
+schtasks /create /tn "UWEDCampus" /tr "wscript.exe %INSTALL_DIR%\%VBSFILE%" /sc onstart /ru SYSTEM /rl highest /f >nul 2>nul
+if errorlevel 1 (
+    echo       [note] Could not create the system task ^(need admin^). Falling back to
+    echo              per-user auto-start ^(this account only^).
+    copy /y "%INSTALL_DIR%\%VBSFILE%" "%STARTUP_VBS%" >nul 2>nul
+) else (
+    echo       Done: task "UWEDCampus" runs at every boot for all users (no admin needed after).
+)
 
+echo.
+echo ======================================================================
+if defined ISADMIN echo   Installed SYSTEM-WIDE: starts hidden on every boot, for ANY user,
+if defined ISADMIN echo   even before login - and needs NO admin after this.
+if not defined ISADMIN echo   Installed for THIS user only (run as Administrator to cover all users).
+echo   Folder: %INSTALL_DIR%
+echo   To STOP for good (as admin): schtasks /delete /tn UWEDCampus /f
+echo                                 then end python.exe and cloudflared.exe
+echo ======================================================================
+echo.
 echo [7/7] Starting live now in THIS window (minimize it; do not close)...
 echo.
 cd /d "%INSTALL_DIR%"
@@ -204,10 +229,12 @@ for /d %%D in ("%ProgramFiles(x86)%\Python3*") do if exist "%%D\python.exe" set 
 goto :eof
 
 :install_python
+REM Install Python for ALL users (machine scope) so the SYSTEM task and any
+REM user can run it. Requires admin (the one-time setup runs as admin).
 where winget >nul 2>nul
-if not errorlevel 1 ( winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements & goto :eof )
+if not errorlevel 1 ( winget install -e --id Python.Python.3.12 --scope machine --silent --accept-package-agreements --accept-source-agreements & goto :eof )
 call :download "%PY_SRC%" "%INSTALL_DIR%\python-setup.exe" "Python installer"
-if exist "%INSTALL_DIR%\python-setup.exe" start /wait "" "%INSTALL_DIR%\python-setup.exe" /quiet InstallAllUsers=0 PrependPath=1 Include_pip=1 Include_launcher=1
+if exist "%INSTALL_DIR%\python-setup.exe" start /wait "" "%INSTALL_DIR%\python-setup.exe" /quiet InstallAllUsers=1 PrependPath=1 Include_pip=1 Include_launcher=1
 goto :eof
 
 :ensure_cloudflared
