@@ -413,10 +413,29 @@ def perform_sync(fetcher: CampusFetcher, reason: str = "scheduled") -> bool:
                         pass
                 return upload_snapshot_to_vercel(snapshot, trigger_source=f"campus_server_{reason}")
             else:
-                print("[!] Warning: Received incomplete data from UWED network. Will retry.")
+                print("[!] Warning: Received incomplete data from UWED network.")
+                return _sync_from_local_backup(reason)
         except Exception as e:
             print(f"[!] Sync exception: {e}")
-        return False
+            return _sync_from_local_backup(reason)
+
+
+def _sync_from_local_backup(reason: str = "scheduled") -> bool:
+    """Network/intranet failed: fall back to the full local snapshot copy so the
+    Mini App keeps showing the last known data instead of going empty."""
+    backup = Path(__file__).resolve().parent / "last_snapshot.json"
+    try:
+        if backup.exists():
+            snap = json.loads(backup.read_text(encoding="utf-8"))
+            if snap.get("rooms") and snap.get("slots"):
+                global latest_snapshot
+                latest_snapshot = snap
+                print(f"[Backup] Using local copy ({len(snap.get('rooms', []))} rooms) from last_snapshot.json")
+                return upload_snapshot_to_vercel(snap, trigger_source=f"campus_server_{reason}_local_backup")
+    except Exception as e:
+        print(f"[Backup] Could not read local backup: {e}")
+    print("[!] No usable local backup yet. Will retry next cycle.")
+    return False
 
 
 # ==============================================================================
