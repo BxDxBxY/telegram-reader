@@ -10859,12 +10859,17 @@
         _profCalSlotCache[key] = { ev, slot: slotObj };
         const rm = ev.room_number || ev.r || "—";
         const instr = toNewUz(ev.instructor || ev.i || "");
+        const _k = classKind(ev);
+        const _topic = (ev.lesson_name || ev.ln) && (ev.lesson_name || ev.ln) !== (ev.title || ev.t)
+          ? `<div class="slot-topic">📖 ${toNewUz(ev.lesson_name || ev.ln)}</div>` : "";
         blocks.push(`
-          <div class="slot-row busy" onclick="openProfCalClass('${key}')" style="margin-bottom:6px;">
+          <div class="slot-row busy ${_k.cls}" onclick="openProfCalClass('${key}')" style="margin-bottom:6px;">
             <div class="slot-time">${t.pairLabel(sid)}<span>${slotObj.start_time}–${slotObj.end_time}</span></div>
             <div class="slot-info">
-              <div class="slot-subj">📚 ${toNewUz(ev.title || ev.t || ev.lesson_name || "—")}</div>
+              <div class="slot-subj">${_k.isExam ? "📝" : "📚"} ${toNewUz(ev.title || ev.t || ev.lesson_name || "—")}</div>
+              ${kindBadges(ev)}
               <div class="slot-meta">🚪 ${rm}${instr ? ` · ${instr}` : ""}</div>
+              ${_topic}
             </div>
           </div>`);
       }
