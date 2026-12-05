@@ -97,6 +97,20 @@ const RESPONSE_CACHE = new Map();
 const INFLIGHT_MAP = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes fresh, 24h stale fallback
 
+// Live index of special sessions (exams / consultations / events / clubs) for a
+// given week. The UWED STUDENT/GROUP/TEACHER timetable feed OMITS these - they
+// exist ONLY in the per-room feed - and the periodic campus snapshot stores the
+// recurring base class for the slot, not the week's exam override. So we scan the
+// live per-room feeds directly and cache the result per week+lang (module scope,
+// shared across warm invocations) so only the first request per week pays for it.
+const SPECIALS_INDEX = new Map(); // key: `${week}:${lang}` -> { ts, items }
+const SPECIALS_INFLIGHT = new Map();
+const SPECIALS_TTL_MS = 10 * 60 * 1000; // refresh at most every 10 min
+const SPECIAL_ST = (st) => {
+  st = String(st || "").toUpperCase();
+  return st && st !== "ACADEMIC" && st !== "TRIMESTER" && st !== "LESSON";
+};
+
 function uwedRawGet(pathWithDoubleSlash, query = {}, lang = "uz", host = UWED_HOST, doubleSlash = true) {
   return new Promise((resolve, reject) => {
     const cleanLang = ["uz", "ru", "en"].includes(String(lang || "").toLowerCase())
@@ -415,25 +429,85 @@ function buildIcsDateTime(mondayStr, weekDay, hmStr) {
   return `${yyyy}${mm}${dd}T${String(hh || "09").padStart(2, "0")}${String(min || "00").padStart(2, "0")}00`;
 }
 
-// Collect exams / special sessions for a student, group or teacher from the
-// snapshot's room events (which DO carry study_type), so they can be merged
-// into the student/group/teacher schedule. Returns events in the live shape.
-async function collectSpecialEventsFor(type, id, liveEvents) {
-  const snap = await loadSnapshotFromDb().catch(() => null);
-  if (!snap || !snap.events || typeof snap.events !== "object") return [];
-  const SPECIAL = (st) => {
-    st = String(st || "").toUpperCase();
-    return st && st !== "ACADEMIC" && st !== "TRIMESTER" && st !== "LESSON";
-  };
+// Build (and cache per week+lang) a flat index of all SPECIAL sessions
+// (exams / midterms / finals / consultations / events / clubs) for the week by
+// scanning the live per-room feeds directly from manage.uwed.uz. These sessions
+// never appear in the STUDENT/GROUP/TEACHER feed and the periodic snapshot stores
+// the recurring base class instead, so a live room scan is the only reliable
+// source. Each per-room request is itself cached (RESPONSE_CACHE), so once the
+// room grid has loaded this is mostly cache hits.
+async function buildSpecialsIndex(startTime, lang) {
+  const key = `${startTime}:${lang}`;
+  const hit = SPECIALS_INDEX.get(key);
+  if (hit && Date.now() - hit.ts < SPECIALS_TTL_MS) return hit.items;
+  if (SPECIALS_INFLIGHT.has(key)) return SPECIALS_INFLIGHT.get(key);
+
+  const p = (async () => {
+    const snap = await loadSnapshotFromDb().catch(() => null);
+    const rooms = (snap && Array.isArray(snap.rooms) ? snap.rooms : [])
+      .map((r) => r && (r.id || r.request_id))
+      .filter(Boolean);
+    const items = [];
+    const BATCH = 24;
+    for (let i = 0; i < rooms.length; i += BATCH) {
+      const slice = rooms.slice(i, i + BATCH);
+      await Promise.all(
+        slice.map(async (rid) => {
+          try {
+            const evRes = await uwedGet(
+              "/public/timetable/v1/events/list",
+              { request_id: rid, type: "ROOM", start_time: startTime },
+              lang
+            );
+            const list = Array.isArray(evRes.data) ? evRes.data : [];
+            for (const e of list) {
+              if (!SPECIAL_ST(e.study_type)) continue;
+              items.push({
+                d: e.week_day,
+                s: e.slot_id,
+                t: (e.title || e.lesson_name || "").trim(),
+                i: (e.instructor || "").trim(),
+                tid: (e.teacher_id || "").trim(),
+                r: (e.room_number || "").trim(),
+                g: (e.groups || "").trim(),
+                st: String(e.study_type || "").trim(),
+                ty: (e.type || "").trim(),
+                ln: (e.lesson_name || "").trim(),
+                lf: (e.lesson_format || "").trim(),
+              });
+            }
+          } catch (_) {}
+        })
+      );
+    }
+    SPECIALS_INDEX.set(key, { ts: Date.now(), items });
+    return items;
+  })();
+
+  SPECIALS_INFLIGHT.set(key, p);
+  try {
+    return await p;
+  } finally {
+    SPECIALS_INFLIGHT.delete(key);
+  }
+}
+
+// Collect exams / special sessions for a student, group or teacher and return
+// them in the live event shape so they can be merged into the schedule
+// EVERYWHERE (mini-app calendar, profile, search, bot).
+async function collectSpecialEventsFor(type, id, liveEvents, startTime, lang) {
   const T = String(type || "").toUpperCase();
+  const snap = await loadSnapshotFromDb().catch(() => null);
   const groups = new Set();
   let teacherKey = "";
+  let teacherId = "";
 
   if (T === "TEACHER") {
-    const t = (snap.teachers || []).find((x) => x.id === id);
+    teacherId = String(id || "").trim();
+    const t = snap && (snap.teachers || []).find((x) => x.id === id);
     teacherKey = String((t && t.full_name) || "").toLowerCase().split(" ")[0];
     if (!teacherKey) {
-      for (const e of liveEvents) {
+      for (const e of liveEvents || []) {
         if (e.instructor) { teacherKey = String(e.instructor).toLowerCase().split(" ")[0]; break; }
       }
     }
@@ -441,36 +515,35 @@ async function collectSpecialEventsFor(type, id, liveEvents) {
     for (const e of liveEvents || []) {
       if (e.groups) String(e.groups).split(/[",]+/).forEach((g) => { g = g.trim().toLowerCase(); if (g) groups.add(g); });
     }
-    const stu = (snap.students || []).find((s) => s.id === id || s.student_id === id);
+    const stu = snap && (snap.students || []).find((s) => s.id === id || s.student_id === id);
     if (stu) { const g = String(stu.group || stu.group_name || "").trim().toLowerCase(); if (g) groups.add(g); }
     if (String(id).startsWith("grp:") || String(id).startsWith("grp_")) groups.add(String(id).replace(/^grp[:_]/, "").toLowerCase());
   }
   if (T !== "TEACHER" && groups.size === 0) return [];
-  if (T === "TEACHER" && !teacherKey) return [];
+  if (T === "TEACHER" && !teacherKey && !teacherId) return [];
 
+  const index = await buildSpecialsIndex(startTime, lang).catch(() => []);
   const out = [];
   const seen = new Set();
-  for (const evs of Object.values(snap.events)) {
-    if (!Array.isArray(evs)) continue;
-    for (const e of evs) {
-      if (!SPECIAL(e.st)) continue;
-      let match = false;
-      if (T === "TEACHER") {
-        match = e.i && String(e.i).toLowerCase().includes(teacherKey);
-      } else if (e.g) {
-        const gl = String(e.g).toLowerCase();
-        for (const g of groups) { if (g && gl.includes(g)) { match = true; break; } }
-      }
-      if (!match) continue;
-      const k = `${e.d}_${e.s}_${e.r}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      out.push({
-        week_day: e.d, slot_id: e.s, title: e.t, instructor: e.i,
-        room_number: e.r, groups: e.g, study_type: e.st, type: e.ty,
-        lesson_name: e.ln, lesson_format: e.lf,
-      });
+  for (const e of index) {
+    let match = false;
+    if (T === "TEACHER") {
+      match =
+        (teacherId && e.tid && String(e.tid) === teacherId) ||
+        (teacherKey && e.i && String(e.i).toLowerCase().includes(teacherKey));
+    } else if (e.g) {
+      const gl = String(e.g).toLowerCase();
+      for (const g of groups) { if (g && gl.includes(g)) { match = true; break; } }
     }
+    if (!match) continue;
+    const k = `${e.d}_${e.s}_${e.r}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({
+      week_day: e.d, slot_id: e.s, title: e.t, instructor: e.i,
+      teacher_id: e.tid, room_number: e.r, groups: e.g,
+      study_type: e.st, type: e.ty, lesson_name: e.ln, lesson_format: e.lf,
+    });
   }
   return out;
 }
@@ -682,19 +755,24 @@ module.exports = async (req, res) => {
         lang
       );
       // UWED's student/group/teacher timetable feed OMITS exams and other special
-      // sessions (MIDTERM/FINAL/CONSULTATION/...) - those appear only in the room
-      // feed. Merge them in from the snapshot so exams show up EVERYWHERE the
-      // schedule is used (calendar, profile, search, bot).
+      // sessions (MIDTERM/FINAL/CONSULTATION/...) - those appear only in the
+      // per-room feed. Merge them in (from a live scan of the room feeds) so
+      // exams show up EVERYWHERE the schedule is used (calendar, profile,
+      // search, bot). An exam is a week-level override, so if it lands on a slot
+      // that also carries a regular class, the exam REPLACES it.
       try {
         if (type !== "ROOM" && data && Array.isArray(data.data)) {
-          const extra = await collectSpecialEventsFor(type, id, data.data);
+          const extra = await collectSpecialEventsFor(type, id, data.data, startTime, lang);
           if (extra.length) {
-            const seen = new Set(data.data.map((e) => `${e.week_day}_${e.slot_id}`));
+            const idxByKey = new Map();
+            data.data.forEach((e, i) => idxByKey.set(`${e.week_day}_${e.slot_id}`, i));
             for (const ex of extra) {
               const k = `${ex.week_day}_${ex.slot_id}`;
-              if (!seen.has(k)) {
+              if (idxByKey.has(k)) {
+                data.data[idxByKey.get(k)] = ex; // exam overrides the regular slot
+              } else {
+                idxByKey.set(k, data.data.length);
                 data.data.push(ex);
-                seen.add(k);
               }
             }
           }
