@@ -950,7 +950,7 @@ module.exports = async (req, res) => {
                     : "—",
               }));
             if (items.length) {
-              grades.push({ course: c.name, items });
+              grades.push({ course: c.name, id: c.id, items });
             }
           } catch (_) {}
         })

@@ -1396,7 +1396,16 @@ async function checkAndDispatchAlerts(snap, tgSender, opts = {}) {
             lang === "uz"
               ? `🎓 <b>Moodle'da yangi baho qõyildi!</b>\n\n${lines}`
               : `🎓 <b>Новая оценка в Moodle!</b>\n\n${lines}`;
-          await tgSender("sendMessage", { chat_id: mChatId, text: msg, parse_mode: "HTML" });
+          await tgSender("sendMessage", {
+            chat_id: mChatId,
+            text: msg,
+            parse_mode: "HTML",
+            reply_markup: {
+              inline_keyboard: [[
+                { text: lang === "uz" ? "📊 Moodle'da ko'rish" : "📊 Открыть в Moodle", url: "https://moodle.uwed.uz/grade/report/overview/index.php" },
+              ]],
+            },
+          });
           mUser.last_grades = curFlat;
           dbDirty = true;
           dispatchedCount++;
