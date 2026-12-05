@@ -1086,7 +1086,7 @@ async function formatRoomDetailView(snap, rm, day, lang, baseWebappUrl) {
   if (!dayMap || Object.keys(dayMap).length === 0) {
     try {
       const liveRes = await uwedGet(
-        "/timetable/public/v1/events/list",
+        "/public/timetable/v1/events/list",
         { request_id: rm.id, type: "ROOM", start_time: getTashkentMonday() },
         lang
       );
@@ -1101,6 +1101,9 @@ async function formatRoomDetailView(snap, rm, day, lang, baseWebappUrl) {
               i: ev.instructor,
               g: ev.groups,
               r: ev.room_number,
+              st: ev.study_type,
+              ln: ev.lesson_name,
+              lf: ev.lesson_format,
             };
           }
         }
@@ -1129,8 +1132,14 @@ async function formatRoomDetailView(snap, rm, day, lang, baseWebappUrl) {
     const isNow = day === cur.day && sid === cur.slot ? " 👈" : "";
     const ev = dayMap[sid];
     if (ev) {
+      const _st = String(ev.st || ev.study_type || "").toUpperCase();
+      const _isExam = /MIDTERM|FINAL|EXAM/.test(_st);
+      const _exam = _isExam ? `📝 <b>${lang === "ru" ? "ЭКЗАМЕН" : lang === "en" ? "EXAM" : "IMTIHON"}</b> · ` : (_st === "CONSULTATION" ? `💬 ` : "");
+      const _online = String(ev.lf || ev.lesson_format || "").toUpperCase() === "ONLINE" ? " 🌐" : "";
+      const _topic = ev.ln && String(ev.ln).trim() ? `\n     <i>📖 ${toNewUz(ev.ln, lang)}</i>` : "";
+      const _dot = _isExam ? "📝" : "🔴";
       lines.push(
-        `🔴 <code>${s.start_time}–${s.end_time}</code> (${tr.pairWord(sid)})${isNow}\n     <b>${toNewUz(ev.t, lang)}</b> · <i>${toNewUz(ev.i || "", lang)}</i>`
+        `${_dot} <code>${s.start_time}–${s.end_time}</code> (${tr.pairWord(sid)})${isNow}\n     ${_exam}<b>${toNewUz(ev.t, lang)}</b>${_online} · <i>${toNewUz(ev.i || "", lang)}</i>${_topic}`
       );
     } else {
       lines.push(
