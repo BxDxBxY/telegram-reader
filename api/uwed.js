@@ -415,6 +415,66 @@ function buildIcsDateTime(mondayStr, weekDay, hmStr) {
   return `${yyyy}${mm}${dd}T${String(hh || "09").padStart(2, "0")}${String(min || "00").padStart(2, "0")}00`;
 }
 
+// Collect exams / special sessions for a student, group or teacher from the
+// snapshot's room events (which DO carry study_type), so they can be merged
+// into the student/group/teacher schedule. Returns events in the live shape.
+async function collectSpecialEventsFor(type, id, liveEvents) {
+  const snap = await loadSnapshotFromDb().catch(() => null);
+  if (!snap || !snap.events || typeof snap.events !== "object") return [];
+  const SPECIAL = (st) => {
+    st = String(st || "").toUpperCase();
+    return st && st !== "ACADEMIC" && st !== "TRIMESTER" && st !== "LESSON";
+  };
+  const T = String(type || "").toUpperCase();
+  const groups = new Set();
+  let teacherKey = "";
+
+  if (T === "TEACHER") {
+    const t = (snap.teachers || []).find((x) => x.id === id);
+    teacherKey = String((t && t.full_name) || "").toLowerCase().split(" ")[0];
+    if (!teacherKey) {
+      for (const e of liveEvents) {
+        if (e.instructor) { teacherKey = String(e.instructor).toLowerCase().split(" ")[0]; break; }
+      }
+    }
+  } else {
+    for (const e of liveEvents || []) {
+      if (e.groups) String(e.groups).split(/[",]+/).forEach((g) => { g = g.trim().toLowerCase(); if (g) groups.add(g); });
+    }
+    const stu = (snap.students || []).find((s) => s.id === id || s.student_id === id);
+    if (stu) { const g = String(stu.group || stu.group_name || "").trim().toLowerCase(); if (g) groups.add(g); }
+    if (String(id).startsWith("grp:") || String(id).startsWith("grp_")) groups.add(String(id).replace(/^grp[:_]/, "").toLowerCase());
+  }
+  if (T !== "TEACHER" && groups.size === 0) return [];
+  if (T === "TEACHER" && !teacherKey) return [];
+
+  const out = [];
+  const seen = new Set();
+  for (const evs of Object.values(snap.events)) {
+    if (!Array.isArray(evs)) continue;
+    for (const e of evs) {
+      if (!SPECIAL(e.st)) continue;
+      let match = false;
+      if (T === "TEACHER") {
+        match = e.i && String(e.i).toLowerCase().includes(teacherKey);
+      } else if (e.g) {
+        const gl = String(e.g).toLowerCase();
+        for (const g of groups) { if (g && gl.includes(g)) { match = true; break; } }
+      }
+      if (!match) continue;
+      const k = `${e.d}_${e.s}_${e.r}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({
+        week_day: e.d, slot_id: e.s, title: e.t, instructor: e.i,
+        room_number: e.r, groups: e.g, study_type: e.st, type: e.ty,
+        lesson_name: e.ln, lesson_format: e.lf,
+      });
+    }
+  }
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -621,6 +681,25 @@ module.exports = async (req, res) => {
         },
         lang
       );
+      // UWED's student/group/teacher timetable feed OMITS exams and other special
+      // sessions (MIDTERM/FINAL/CONSULTATION/...) - those appear only in the room
+      // feed. Merge them in from the snapshot so exams show up EVERYWHERE the
+      // schedule is used (calendar, profile, search, bot).
+      try {
+        if (type !== "ROOM" && data && Array.isArray(data.data)) {
+          const extra = await collectSpecialEventsFor(type, id, data.data);
+          if (extra.length) {
+            const seen = new Set(data.data.map((e) => `${e.week_day}_${e.slot_id}`));
+            for (const ex of extra) {
+              const k = `${ex.week_day}_${ex.slot_id}`;
+              if (!seen.has(k)) {
+                data.data.push(ex);
+                seen.add(k);
+              }
+            }
+          }
+        }
+      } catch (_) {}
       return res.status(200).json(data);
     }
 
