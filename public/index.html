@@ -10435,7 +10435,7 @@
       let html = "";
       for (const d of days) {
         const list = byDay[d].sort((a, b) => Number(a.s) - Number(b.s));
-        html += `<div style="margin:14px 2px 7px; font-size:13px; font-weight:800; color:var(--text);">📅 ${t.daysFull[d]} <span style="color:var(--text-muted); font-weight:600;">· ${list.length}</span></div>`;
+        html += `<div style="margin:14px 2px 7px; font-size:13px; font-weight:800; color:var(--text);">📅 ${(t.daysFull && t.daysFull[d]) || t.daysShort[d]} <span style="color:var(--text-muted); font-weight:600;">· ${list.length}</span></div>`;
         for (const x of list) {
           const slot = (STATE.slots || []).find((s) => Number(s.id) === Number(x.s)) || { start_time: "", end_time: "" };
           const k = classKind({ study_type: x.st, lesson_format: x.lf });
