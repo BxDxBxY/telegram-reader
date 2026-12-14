@@ -2289,6 +2289,17 @@
           </div>
         </div>
 
+        <div class="bento-item" onclick="switchTab('exams')">
+          <div class="bento-top">
+            <div class="bento-icon">📝</div>
+            <span class="bento-tag" style="background:rgba(239,68,68,0.18); color:#fca5a5; border-color:rgba(239,68,68,0.35);">СЕССИЯ</span>
+          </div>
+          <div>
+            <div class="bento-title" id="bentoExamsTitle">Сессия</div>
+            <div class="bento-desc" id="bentoExamsDesc">Расписание экзаменов и консультаций</div>
+          </div>
+        </div>
+
         <div class="bento-item" onclick="switchTab('teachers')">
           <div class="bento-top">
             <div class="bento-icon">👨‍🏫</div>
@@ -2553,6 +2564,36 @@
       <div id="eventsPaginationBox" style="text-align:center; margin-top:12px; margin-bottom:14px; display:none;">
         <button class="btn-sm" style="padding:10px 22px; font-size:13px; border-radius:12px; margin:0 auto;" id="btnEventsMore" onclick="loadMoreEvents()">Показать ещё (+10)</button>
       </div>
+    </section>
+
+    <!-- EXAM / SESSION CENTER: university-wide exams, consultations, events -->
+    <section id="tab-exams" style="display: none;">
+      <div class="sub-bar">
+        <button class="back-pill" onclick="switchTab('home')" id="backFromExams">← Asosiy</button>
+        <span id="examsWeekLbl" style="font-size:11px; color:var(--text-muted);"></span>
+      </div>
+      <div class="panel">
+        <div class="row-head">
+          <span class="row-label" id="lblExamsTitle">📝 Сессия</span>
+          <span id="examsCountLbl" style="font-size:11px; color:#fca5a5; font-weight:800;"></span>
+        </div>
+        <input type="text" class="search-input" id="examsSearch" style="padding-left:14px; margin-bottom:8px;" placeholder="Поиск: группа, предмет, преподаватель, кабинет" oninput="renderExamsList()" />
+        <div class="chips-scroll" id="examsTypeChips" style="margin-bottom:6px;">
+          <div class="pill pill-sm active" data-extype="ALL" onclick="setExamType('ALL')" id="exTypeAll">Все</div>
+          <div class="pill pill-sm" data-extype="MIDTERM" onclick="setExamType('MIDTERM')" id="exTypeExam">📝 Экзамены</div>
+          <div class="pill pill-sm" data-extype="CONSULTATION" onclick="setExamType('CONSULTATION')" id="exTypeConsult">💬 Консультации</div>
+          <div class="pill pill-sm" data-extype="EVENTS" onclick="setExamType('EVENTS')" id="exTypeEvent">🔔 События</div>
+          <div class="pill pill-sm" data-extype="CLUB" onclick="setExamType('CLUB')" id="exTypeClub">⭐ Клубы</div>
+        </div>
+        <div class="chips-scroll" id="examsDayChips" style="margin-bottom:6px;"></div>
+        <div class="chips-scroll" id="examsBldChips">
+          <div class="pill pill-sm active" data-exbld="ALL" onclick="setExamBld('ALL')">🏛 Все</div>
+          <div class="pill pill-sm" data-exbld="A" onclick="setExamBld('A')">A</div>
+          <div class="pill pill-sm" data-exbld="B" onclick="setExamBld('B')">B</div>
+          <div class="pill pill-sm" data-exbld="D" onclick="setExamBld('D')">D</div>
+        </div>
+      </div>
+      <div id="examsListContainer"></div>
     </section>
 
     <!-- 7. INTERACTIVE 3D MAP + CAMPUS MATRIX VIEW -->
@@ -3327,6 +3368,8 @@
         secSections: "Smart Xizmatlar",
         bentoRoomsT: "Auditoriyalar",
         bentoRoomsD: "Blok, qavat va jonli xona holati (oçiq/yopiq)",
+        bentoExamsT: "Sessiya",
+        bentoExamsD: "Imtihonlar, konsultatsiyalar va tadbirlar jadvali",
         bentoEventsT: "Tadbirlar Kalendari",
         bentoEventsD: "Telegram kanallardagi barça JIDU e’lonlari",
         bentoTeachersT: "Õqituvçi Radari",
@@ -3646,6 +3689,8 @@
         secSections: "Умные сервисы кампуса",
         bentoRoomsT: "Аудитории",
         bentoRoomsD: "Свободные кабинеты + живой статус (открыто/закрыто)",
+        bentoExamsT: "Сессия",
+        bentoExamsD: "Расписание экзаменов, консультаций и событий",
         bentoEventsT: "Календарь событий",
         bentoEventsD: "Все анонсы и мероприятия из ТГ-каналов УМЭД",
         bentoTeachersT: "Радар преподавателей",
@@ -3965,6 +4010,8 @@
         secSections: "Smart Campus Services",
         bentoRoomsT: "Classrooms",
         bentoRoomsD: "Filter empty rooms + crowd-sourced door status",
+        bentoExamsT: "Exam session",
+        bentoExamsD: "Exams, consultations and special sessions schedule",
         bentoEventsT: "Events Calendar",
         bentoEventsD: "Upcoming events & club announcements from TG channels",
         bentoTeachersT: "Teacher Radar",
@@ -4480,6 +4527,8 @@
       setTxt("secSectionsTitle", t.secSections);
       setTxt("bentoRoomsTitle", t.bentoRoomsT);
       setTxt("bentoRoomsDesc", t.bentoRoomsD);
+      setTxt("bentoExamsTitle", t.bentoExamsT);
+      setTxt("bentoExamsDesc", t.bentoExamsD);
       setTxt("bentoEventsTitle", t.bentoEventsT);
       setTxt("bentoEventsDesc", t.bentoEventsD);
       setTxt("bentoTeachersTitle", t.bentoTeachersT);
@@ -5101,7 +5150,7 @@
       }
 
       const qTab = urlParams.get("tab");
-      if (qTab && ["rooms", "events", "teachers", "students", "overlap", "feedback", "map", "moodle", "gpa", "opps", "docs", "lf", "profile"].includes(qTab)) {
+      if (qTab && ["rooms", "events", "exams", "teachers", "students", "overlap", "feedback", "map", "moodle", "gpa", "opps", "docs", "lf", "profile"].includes(qTab)) {
         switchTab(qTab);
       }
     }
@@ -5270,7 +5319,7 @@
     function switchTab(tab) {
       haptic("light");
       STATE.tab = tab;
-      ["home", "rooms", "events", "teachers", "students", "overlap", "map", "feedback", "moodle", "gpa", "opps", "docs", "lf", "profile"].forEach((k) => {
+      ["home", "rooms", "events", "exams", "teachers", "students", "overlap", "map", "feedback", "moodle", "gpa", "opps", "docs", "lf", "profile"].forEach((k) => {
         const sec = document.getElementById(`tab-${k}`);
         if (sec) sec.style.display = k === tab ? "block" : "none";
         const nav = document.getElementById(`nav-${k}`);
@@ -5283,6 +5332,7 @@
         initMap3D();
       }
       if (tab === "events") renderEventsTab();
+      if (tab === "exams") renderExamsTab();
       if (tab === "overlap") initOverlapDefaults();
       if (tab === "moodle") initMoodleTab();
       if (tab === "gpa") renderGpaTab();
@@ -10292,6 +10342,110 @@
       if (k.label) h += `<span class="kbadge kbadge-${k.cls}">${k.icon} ${k.label}</span>`;
       if (k.online) h += `<span class="kbadge kbadge-online">🌐 ${STATE.lang === "ru" ? "онлайн" : "online"}</span>`;
       return h;
+    }
+
+    // ===== EXAM / SESSION CENTER =====
+    async function renderExamsTab() {
+      const box = document.getElementById("examsListContainer");
+      const isRu = STATE.lang === "ru";
+      const t = T();
+      STATE.examsType = STATE.examsType || "ALL";
+      STATE.examsBld = STATE.examsBld || "ALL";
+      STATE.examsDay = STATE.examsDay || "ALL";
+
+      const dayWrap = document.getElementById("examsDayChips");
+      if (dayWrap && !dayWrap.dataset.built) {
+        let h = `<div class="pill pill-sm ${STATE.examsDay === "ALL" ? "active" : ""}" data-exday="ALL" onclick="setExamDay('ALL')">${isRu ? "Все дни" : (STATE.lang === "en" ? "All days" : "Barçasi")}</div>`;
+        for (let d = 1; d <= 6; d++) h += `<div class="pill pill-sm" data-exday="${d}" onclick="setExamDay('${d}')">${t.daysShort[d]}</div>`;
+        dayWrap.innerHTML = h;
+        dayWrap.dataset.built = "1";
+      }
+
+      if (!Array.isArray(STATE.examsData) || !STATE.examsData.length || STATE._examsStale) {
+        if (box) box.innerHTML = `<div class="empty-msg" style="padding:16px;">⏳ ${isRu ? "Загрузка расписания сессии…" : "Yuklanmoqda…"}</div>`;
+        try {
+          const res = await fetchJson(`/api/uwed?action=specials&lang=${encodeURIComponent(STATE.lang)}`);
+          STATE.examsData = res && Array.isArray(res.items) ? res.items : [];
+          STATE._examsWeek = res && res.week;
+          STATE._examsStale = false;
+        } catch (_) {
+          STATE.examsData = STATE.examsData || [];
+        }
+      }
+      const wl = document.getElementById("examsWeekLbl");
+      if (wl && STATE._examsWeek) wl.textContent = (isRu ? "Неделя с " : (STATE.lang === "en" ? "Week of " : "Hafta: ")) + STATE._examsWeek;
+      renderExamsList();
+    }
+
+    function setExamType(x) {
+      STATE.examsType = x;
+      document.querySelectorAll("#examsTypeChips .pill").forEach((p) => p.classList.toggle("active", p.dataset.extype === x));
+      renderExamsList();
+    }
+    function setExamBld(x) {
+      STATE.examsBld = x;
+      document.querySelectorAll("#examsBldChips .pill").forEach((p) => p.classList.toggle("active", p.dataset.exbld === x));
+      renderExamsList();
+    }
+    function setExamDay(x) {
+      STATE.examsDay = String(x);
+      document.querySelectorAll("#examsDayChips .pill").forEach((p) => p.classList.toggle("active", p.dataset.exday === String(x)));
+      renderExamsList();
+    }
+
+    function renderExamsList() {
+      const box = document.getElementById("examsListContainer");
+      if (!box) return;
+      const isRu = STATE.lang === "ru";
+      const t = T();
+      const sEl = document.getElementById("examsSearch");
+      const q = ((sEl && sEl.value) || "").trim().toLowerCase();
+
+      let items = (STATE.examsData || []).slice();
+      if (STATE.examsType && STATE.examsType !== "ALL") {
+        if (STATE.examsType === "MIDTERM") items = items.filter((x) => /MIDTERM|FINAL|EXAM/.test(String(x.st).toUpperCase()));
+        else items = items.filter((x) => String(x.st).toUpperCase() === STATE.examsType);
+      }
+      if (STATE.examsBld && STATE.examsBld !== "ALL") items = items.filter((x) => String(x.r || "").toUpperCase().startsWith(STATE.examsBld));
+      if (STATE.examsDay && STATE.examsDay !== "ALL") items = items.filter((x) => Number(x.d) === Number(STATE.examsDay));
+      if (q) items = items.filter((x) => [x.t, x.i, x.r, x.g, x.ty, x.ln].some((v) => String(v || "").toLowerCase().includes(q)));
+
+      const cl = document.getElementById("examsCountLbl");
+      if (cl) cl.textContent = String(items.length);
+
+      if (!items.length) {
+        box.innerHTML = `<div class="empty-msg" style="padding:16px;">${isRu ? "На выбранные фильтры ничего не найдено." : (STATE.lang === "en" ? "Nothing found for these filters." : "Topilmadi.")}</div>`;
+        return;
+      }
+
+      const byDay = {};
+      for (const x of items) (byDay[x.d] = byDay[x.d] || []).push(x);
+      const days = Object.keys(byDay).map(Number).sort((a, b) => a - b);
+
+      let html = "";
+      for (const d of days) {
+        const list = byDay[d].sort((a, b) => Number(a.s) - Number(b.s));
+        html += `<div style="margin:14px 2px 7px; font-size:13px; font-weight:800; color:var(--text);">📅 ${t.daysFull[d]} <span style="color:var(--text-muted); font-weight:600;">· ${list.length}</span></div>`;
+        for (const x of list) {
+          const slot = (STATE.slots || []).find((s) => Number(s.id) === Number(x.s)) || { start_time: "", end_time: "" };
+          const k = classKind({ study_type: x.st, lesson_format: x.lf });
+          const groups = String(x.g || "").replace(/"/g, "").split(/\s*,\s*/).filter(Boolean).join(", ");
+          const topicTxt = x.ty || x.ln;
+          const topic = topicTxt && topicTxt !== x.t ? `<div class="slot-topic">📖 ${toNewUz(topicTxt)}</div>` : "";
+          html += `
+            <div class="slot-row busy ${k.cls}" style="margin-bottom:6px;">
+              <div class="slot-time">${t.pairLabel(x.s)}<span>${slot.start_time}${slot.end_time ? "–" + slot.end_time : ""}</span></div>
+              <div class="slot-info">
+                <div class="slot-subj">${k.isExam ? "📝" : (k.icon || "📘")} ${toNewUz(x.t || "—")}</div>
+                ${kindBadges({ study_type: x.st, lesson_format: x.lf })}
+                <div class="slot-meta">🚪 <b>${x.r || "—"}</b>${x.i ? " · " + toNewUz(x.i) : ""}</div>
+                ${groups ? `<div class="slot-meta">👥 ${groups}</div>` : ""}
+                ${topic}
+              </div>
+            </div>`;
+        }
+      }
+      box.innerHTML = html;
     }
 
     function renderModalContent() {
