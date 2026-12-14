@@ -10440,8 +10440,14 @@
           const slot = (STATE.slots || []).find((s) => Number(s.id) === Number(x.s)) || { start_time: "", end_time: "" };
           const k = classKind({ study_type: x.st, lesson_format: x.lf });
           const groups = String(x.g || "").replace(/"/g, "").split(/\s*,\s*/).filter(Boolean).join(", ");
-          const topicTxt = x.ty || x.ln;
-          const topic = topicTxt && topicTxt !== x.t ? `<div class="slot-topic">📖 ${toNewUz(topicTxt)}</div>` : "";
+          // Prefer a meaningful topic / exam name; skip generic lesson types and bare numbers.
+          const GENERIC_TY = /^(PRACTICE|LECTURE|SEMINAR|LABORATORY|LAB|ONLINE|OFFLINE)$/i;
+          let topicTxt = "";
+          for (const cand of [x.ln, x.ty]) {
+            const c = String(cand || "").trim();
+            if (c && !GENERIC_TY.test(c) && !/^\d+$/.test(c) && c !== x.t) { topicTxt = c; break; }
+          }
+          const topic = topicTxt ? `<div class="slot-topic">📖 ${toNewUz(topicTxt)}</div>` : "";
           html += `
             <div class="slot-row busy ${k.cls}" style="margin-bottom:6px;">
               <div class="slot-time">${t.pairLabel(x.s)}<span>${slot.start_time}${slot.end_time ? "–" + slot.end_time : ""}</span></div>
