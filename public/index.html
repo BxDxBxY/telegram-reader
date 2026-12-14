@@ -5092,6 +5092,9 @@
       }
 
       trackEvent("open_app", STATE.lang);
+      // Overlay this week's exams / special sessions onto the room grid in the
+      // background so free-room counts never mark an exam room as free.
+      overlaySpecialsIntoRooms().catch(() => {});
       // Background sync of pinned student schedule so Bot class reminders always have exact classes
       if (localStorage.getItem("uwed_pinned_profile")) {
         loadPinnedScheduleEvents().catch(() => {});
@@ -7784,6 +7787,39 @@
       const rType = r.type || r.room_type || "";
       if (rType === "OFFICE" || rType === "UNIMPORTANT" || rType === "SPORT_CENTER") return false;
       return CLASSROOM_TYPES.has(rType);
+    }
+
+    // Fetch this week's exams / special sessions and overlay them onto
+    // STATE.eventsByRoom. The base snapshot stores the recurring class for a
+    // slot, not the week's exam override, and a room free in the base schedule
+    // may still hold an exam — so without this a room with an exam counts as
+    // free. An exam/special OVERRIDES whatever base event sits on its slot.
+    async function overlaySpecialsIntoRooms() {
+      let items = [];
+      try {
+        const res = await fetchJson(`/api/uwed?action=specials&lang=${encodeURIComponent(STATE.lang)}`);
+        items = res && Array.isArray(res.items) ? res.items : [];
+      } catch (_) { return; }
+      if (!items.length) return;
+      let changed = 0;
+      for (const it of items) {
+        const rid = it.rid;
+        if (!rid || it.d == null || it.s == null) continue;
+        if (!Array.isArray(STATE.eventsByRoom[rid])) STATE.eventsByRoom[rid] = [];
+        const list = STATE.eventsByRoom[rid];
+        const ev = {
+          d: it.d, s: it.s, t: it.t, i: it.i, r: it.r,
+          g: it.g, st: it.st, ty: it.ty, ln: it.ln, lf: it.lf, _special: true,
+        };
+        const idx = list.findIndex((e) => Number(e.d) === Number(it.d) && Number(e.s) === Number(it.s));
+        if (idx >= 0) list[idx] = ev; else list.push(ev);
+        changed++;
+      }
+      STATE.specialsOverlaid = true;
+      if (changed) {
+        try { renderHomeDashboard(); } catch (_) {}
+        try { renderRoomsTab(); } catch (_) {}
+      }
     }
 
     function getRoomDayEvents(roomId, day) {

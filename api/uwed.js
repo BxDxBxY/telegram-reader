@@ -468,6 +468,7 @@ async function buildSpecialsIndex(startTime, lang) {
                 t: (e.title || e.lesson_name || "").trim(),
                 i: (e.instructor || "").trim(),
                 tid: (e.teacher_id || "").trim(),
+                rid: rid, // room request_id, so the client can overlay onto eventsByRoom
                 r: (e.room_number || "").trim(),
                 g: (e.groups || "").trim(),
                 st: String(e.study_type || "").trim(),
@@ -622,6 +623,14 @@ module.exports = async (req, res) => {
         teachers: Array.isArray(snap.teachers) ? snap.teachers : [],
         events: light ? {} : (snap.events && typeof snap.events === "object" ? snap.events : {}),
       });
+    }
+
+    if (action === "specials") {
+      // Flat list of this week's exams / special sessions across all rooms, so
+      // the Mini App can overlay them onto the room grid: a room that is free in
+      // the base schedule but holds an exam this week must NOT count as free.
+      const items = await buildSpecialsIndex(startTime, lang).catch(() => []);
+      return res.status(200).json({ success: true, week: startTime, count: items.length, items });
     }
 
     if (action === "slots") {
