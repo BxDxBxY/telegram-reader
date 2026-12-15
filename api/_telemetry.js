@@ -8,6 +8,46 @@ let lastFetchTs = 0;
 let lastSaveTs = 0;
 let pendingSavePromise = null;
 
+// Our own deployment base URL (used to reach /api/uwed from cron jobs).
+function selfBaseUrl() {
+  const h =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    "uwed-miniapp.vercel.app";
+  return String(h).startsWith("http") ? String(h) : `https://${h}`;
+}
+
+function httpsGetJson(url) {
+  return new Promise((resolve) => {
+    try {
+      const u = new URL(url);
+      const r = https.request(
+        u,
+        { method: "GET", headers: { "x-uwed-client": "uwed-helpdesk-v3", "User-Agent": "uwed-helpdesk-cron", Accept: "application/json" }, timeout: 22000 },
+        (res) => {
+          const chunks = [];
+          res.on("data", (d) => chunks.push(d));
+          res.on("end", () => {
+            try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf-8"))); } catch (_) { resolve(null); }
+          });
+        }
+      );
+      r.on("error", () => resolve(null));
+      r.on("timeout", () => { r.destroy(); resolve(null); });
+      r.end();
+    } catch (_) { resolve(null); }
+  });
+}
+
+// Add n days to a YYYY-MM-DD string, returning YYYY-MM-DD. Uses UTC midnight so
+// the calendar arithmetic is not shifted by a timezone offset.
+function addDaysIso(iso, n) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (isNaN(d.getTime())) return iso;
+  d.setUTCDate(d.getUTCDate() + Number(n || 0));
+  return d.toISOString().slice(0, 10);
+}
+
 function ghRequest(method, path, bodyObj = null) {
   return new Promise((resolve) => {
     if (!GH_TOKEN || !GIST_ID) {
@@ -746,6 +786,7 @@ async function recordTelemetry({
           cached_events: compactEvents,
           last_notified_slot: prevSub.last_notified_slot || null,
           last_morning_digest: prevSub.last_morning_digest || null,
+          notified_exams: prevSub.notified_exams || {},
           updated_at: nowIso,
         };
       }
@@ -1462,6 +1503,68 @@ async function checkAndDispatchAlerts(snap, tgSender, opts = {}) {
       dispatchedCount++;
     }
   }
+
+  // 5. TIMETABLE EXAM REMINDERS (MIDTERM/FINAL from the room feed, 24h & 2h before).
+  // These exams are NOT in the student/group/teacher feed nor in HEMIS for most
+  // users, so we pull the live specials index and match it to each subscription.
+  try {
+    const spRes = await httpsGetJson(`${selfBaseUrl()}/api/uwed?action=specials`);
+    const weekMonday = spRes && spRes.week;
+    const examItems = spRes && Array.isArray(spRes.items)
+      ? spRes.items.filter((x) => /MIDTERM|FINAL|EXAM/.test(String(x.st || "").toUpperCase()))
+      : [];
+    if (weekMonday && examItems.length) {
+      const subMatchesExam = (sub, ex) => {
+        if (!sub) return false;
+        if (sub.kind === "TEACHER") {
+          const tName = String(sub.title || "").trim().toLowerCase();
+          return tName && ex.i && String(ex.i).toLowerCase().includes(tName.split(" ")[0]);
+        }
+        const rawTarget = String(sub.target_id || "").trim();
+        const rawTitle = String(sub.title || "").trim().toLowerCase();
+        const grp = (
+          studentGroupById.get(rawTarget) ||
+          studentGroupByName.get(rawTitle) ||
+          (rawTarget || rawTitle).replace(/^grp[:_]/i, "").replace(/^(guruh|группа|group):?\s*/i, "").trim().toLowerCase()
+        ).replace(/["']/g, "");
+        if (!grp) return false;
+        const eg = String(ex.g || "").replace(/["']/g, "").toLowerCase();
+        return eg && eg.includes(grp);
+      };
+
+      for (const sub of activeSubs) {
+        const subChatId = sub && (sub.chat_id || (/^\d+$/.test(String(sub.uid || "")) ? String(sub.uid) : ""));
+        if (!sub || !subChatId || sub.notify === false || isUserBlocked(sub.uid) || isUserBlocked(subChatId)) continue;
+        const myExams = examItems.filter((ex) => subMatchesExam(sub, ex));
+        if (!myExams.length) continue;
+        if (!sub.notified_exams) sub.notified_exams = {};
+        const lang = sub.lang || (db.users && db.users[sub.uid] && db.users[sub.uid].preferred_lang) || "ru";
+        for (const ex of myExams) {
+          const slotCfg = SLOT_CONFIG.find((s) => s.id === Number(ex.s));
+          const startHm = slotCfg ? slotCfg.start : "09:00";
+          const exDate = addDaysIso(weekMonday, Number(ex.d) - 1);
+          const exTsMs = Date.parse(`${exDate}T${startHm}:00+05:00`);
+          if (isNaN(exTsMs)) continue;
+          const secsLeft = Math.floor(exTsMs / 1000) - nowEpochSec;
+          if (secsLeft <= 0 || secsLeft > 26 * 3600) continue;
+          const bucket = secsLeft <= 3 * 3600 ? "2h" : "24h";
+          const exKey = `tt_${ex.r || ""}_${exDate}_${ex.s}_${bucket}`;
+          if (sub.notified_exams[exKey]) continue;
+          const hrs = Math.max(1, Math.round(secsLeft / 3600));
+          const examName = ex.ln && !/^\d+$/.test(String(ex.ln)) ? ex.ln
+            : (ex.ty && !/^(PRACTICE|LECTURE|SEMINAR|LABORATORY|LAB|ONLINE|OFFLINE)$/i.test(String(ex.ty)) ? ex.ty : "");
+          const msg =
+            lang === "uz"
+              ? `📝 <b>Imtihon eslatmasi (taxminan ${hrs} soat qoldi)!</b>\n\n📚 <b>${ex.t || "Imtihon"}</b>${examName ? `\n🏷 <i>${examName}</i>` : ""}\n📅 <code>${exDate} ${startHm}</code> (${ex.s}-para)${ex.r ? `\n🚪 Xona: <b>${ex.r}</b>` : ""}${ex.i ? `\n👨‍🏫 <i>${ex.i}</i>` : ""}\n\n🍀 Omad tilaymiz!`
+              : `📝 <b>Напоминание об экзамене (через ~${hrs} ч.)!</b>\n\n📚 <b>${ex.t || "Экзамен"}</b>${examName ? `\n🏷 <i>${examName}</i>` : ""}\n📅 <code>${exDate} ${startHm}</code> (${ex.s}-я пара)${ex.r ? `\n🚪 Аудитория: <b>${ex.r}</b>` : ""}${ex.i ? `\n👨‍🏫 <i>${ex.i}</i>` : ""}\n\n🍀 Удачи на экзамене!`;
+          await tgSender("sendMessage", { chat_id: subChatId, text: msg, parse_mode: "HTML" });
+          sub.notified_exams[exKey] = nowEpochSec;
+          dbDirty = true;
+          dispatchedCount++;
+        }
+      }
+    }
+  } catch (_) {}
 
   if (dbDirty) {
     await saveDb(db, true);
