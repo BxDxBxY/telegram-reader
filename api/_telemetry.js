@@ -495,6 +495,11 @@ async function loadDb(force = false) {
     try {
       const parsed = JSON.parse(gist.files["telemetry_db.json"].content || "{}");
       memCache = {
+        // Preserve any fields not explicitly normalized below (hemis_users,
+        // campus_relay_url, campus_snapshot_meta, pending_sync_request,
+        // verified_moodle_links, ...). Without this the whitelist silently
+        // dropped them, and the next save deleted them from the Gist for good.
+        ...parsed,
         _loaded: true,
         maintenance_mode:
           typeof parsed.maintenance_mode === "boolean" ? parsed.maintenance_mode : false,
