@@ -131,7 +131,12 @@ function getDefaultCampusEvents() {
 
 function createEmptyDb() {
   return {
-    maintenance_mode: true,
+    // _loaded=false marks a DB that was NOT read from the Gist (read failed).
+    // saveDb refuses to persist such a DB so we never overwrite real data.
+    _loaded: false,
+    // Fail OPEN: maintenance is an explicit admin action, never the default.
+    // A transient Gist read failure must NOT silently block the whole bot.
+    maintenance_mode: false,
     users: {},
     counters: {
       rooms: {},
@@ -438,13 +443,21 @@ async function loadDb(force = false) {
     memCache.room_reports = cleanExpiredRoomReports(memCache.room_reports);
     return memCache;
   }
-  const gist = await ghRequest("GET", `/gists/${GIST_ID}`);
+  // Retry the Gist read a couple of times: a single transient failure must not
+  // make us fall back to an empty DB (which previously flipped on maintenance).
+  let gist = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    gist = await ghRequest("GET", `/gists/${GIST_ID}`).catch(() => null);
+    if (gist && gist.files && gist.files["telemetry_db.json"]) break;
+    await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+  }
   if (gist && gist.files && gist.files["telemetry_db.json"]) {
     try {
       const parsed = JSON.parse(gist.files["telemetry_db.json"].content || "{}");
       memCache = {
+        _loaded: true,
         maintenance_mode:
-          typeof parsed.maintenance_mode === "boolean" ? parsed.maintenance_mode : true,
+          typeof parsed.maintenance_mode === "boolean" ? parsed.maintenance_mode : false,
         users: parsed.users || {},
         counters: {
           rooms: (parsed.counters && parsed.counters.rooms) || {},
@@ -479,6 +492,11 @@ async function loadDb(force = false) {
 }
 
 async function saveDb(db, immediate = false) {
+  // Never persist a DB that was never successfully loaded from the Gist, or we
+  // would overwrite the real data (users, subscriptions, ...) with an empty one.
+  if (db && db._loaded === false) {
+    return;
+  }
   memCache = db;
   lastFetchTs = Date.now();
   const now = Date.now();
