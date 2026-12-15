@@ -1056,7 +1056,7 @@ module.exports = async (req, res) => {
         process.env.UWED_HELPDESK_TOKEN ||
         process.env.BOT_TOKEN ||
         process.env.TELEGRAM_BOT_TOKEN ||
-        "9214404778:AAE45Ty8GF45qKluBfFkuOpQxGiih42nYeE";
+        "";
 
       if (!botToken || !/^\d+$/.test(chatId) || !fileurl || !/^https?:\/\/moodle\.uwed\.uz\//i.test(fileurl)) {
         return res.status(200).json({ ok: false, error: "invalid_params", has_token: Boolean(botToken), has_chat: /^\d+$/.test(chatId) });

@@ -14,7 +14,7 @@ const {
 } = require("./_telemetry");
 
 const BOT_TOKEN =
-  process.env.UWED_HELPDESK_TOKEN || "9214404778:AAE45Ty8GF45qKluBfFkuOpQxGiih42nYeE";
+  process.env.UWED_HELPDESK_TOKEN || "";
 const ADMIN_ID = "6906730753";
 const ADMIN_USERNAME = "bxdxbxy";
 

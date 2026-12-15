@@ -41,9 +41,9 @@ if hasattr(sys.stderr, "reconfigure"):
 
 BOT_TOKEN = os.environ.get(
     "UWED_BOT_TOKEN",
-    "9214404778:AAE45Ty8GF45qKluBfFkuOpQxGiih42nYeE",
+    "",
 )
-ADMIN_KEY = os.environ.get("UWED_ADMIN_KEY", "ec86c4b6c733d52d0471cfd9b26ab707")
+ADMIN_KEY = os.environ.get("UWED_ADMIN_KEY", "")
 VERCEL_BASE_URL = os.environ.get("VERCEL_BASE_URL", "https://uwed-miniapp.vercel.app")
 VERCEL_SYNC_URL = f"{VERCEL_BASE_URL}/api/telemetry?action=sync_snapshot"
 VERCEL_CHECK_URL = f"{VERCEL_BASE_URL}/api/telemetry?action=check_sync_request"
