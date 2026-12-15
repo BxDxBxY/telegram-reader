@@ -25,7 +25,7 @@ const {
 const { getAdminSecretKey, ADMIN_ID, ADMIN_USERNAME } = require("./telemetry");
 
 const BOT_TOKEN =
-  process.env.UWED_HELPDESK_TOKEN || "9214404778:AAE45Ty8GF45qKluBfFkuOpQxGiih42nYeE";
+  process.env.UWED_HELPDESK_TOKEN || "";
 const UWED_HOST = "manage.uwed.uz";
 
 const BLOCK_FLOORS = {

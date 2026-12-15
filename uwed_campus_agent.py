@@ -30,7 +30,7 @@ from typing import Any
 
 VERCEL_SYNC_URL = "https://uwed-miniapp.vercel.app/api/telemetry?action=sync_snapshot"
 VERCEL_CHECK_URL = "https://uwed-miniapp.vercel.app/api/telemetry?action=check_sync_request"
-ADMIN_KEY = "ec86c4b6c733d52d0471cfd9b26ab707"
+ADMIN_KEY = os.environ.get("UWED_ADMIN_KEY", "")
 UWED_HOST = "manage.uwed.uz"
 DEFAULT_INTERVAL_MINUTES = 30
 REMOTE_POLL_INTERVAL_SECONDS = 15

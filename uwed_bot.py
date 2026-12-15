@@ -30,7 +30,7 @@ if hasattr(sys.stderr, "reconfigure"):
 
 BOT_TOKEN = os.environ.get(
     "UWED_BOT_TOKEN",
-    "7739690853:AAGNPvkUR0zl5ZHdBEyqVXSMFq61Yr4p8bw",
+    "",
 )
 UWED_HOST = "manage.uwed.uz"
 UWED_API_BASE = f"https://{UWED_HOST}/api"
