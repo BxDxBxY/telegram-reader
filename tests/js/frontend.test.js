@@ -125,3 +125,33 @@ test("no error is swallowed in silence", () => {
   const files = [...dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".js")).map((f) => path.join(d, f)))].map((f) => [f, fs.readFileSync(f, "utf8")]);
   for (const [f, src] of [...Object.entries(code), ...files]) assert.ok(!/catch\s*(\(\w+\))?\s*\{\s*\}/.test(src), `${f}: empty catch`);
 });
+
+test("a timetable is linked by name only when the name is unambiguous", async () => {
+  const src = (name, fn) => read(`js/${name}`).match(new RegExp(`(?:async )?function ${fn}\\b[\\s\\S]*?\\n}\\n`))[0];
+  const link = async (data, name, group) => {
+    const out = { pinned: null, toast: 0 };
+    const ctx = vm.createContext({
+      out, STATE: { lang: "ru" }, console, encodeURIComponent, inLang: (ru) => ru,
+      localStorage: { getItem: () => null }, api: async () => ({ data }),
+      savePinnedProfile: (kind, id) => { out.pinned = id; }, showToast: () => { out.toast++; },
+    });
+    vm.runInContext(src("home.js", "normSearchStr") + src("moodle.js", "studentsNamed") + src("moodle.js", "autoLinkStudentFromMoodle"), ctx);
+    await ctx.autoLinkStudentFromMoodle(name, group);
+    return [out.pinned, out.toast];
+  };
+  const ali = { id: "1", full_name: "KARIMOV ALI VALIYEVICH" };
+  const alisher = { id: "2", full_name: "KARIMOV ALISHER" };
+  assert.deepEqual(await link([alisher, ali], "Ali Karimov"), ["1", 0], "not the first result, but the right one");
+  assert.deepEqual(await link([alisher], "Ali Karimov"), [null, 0], "a similar name is another person");
+  assert.deepEqual(await link([ali, { ...ali, id: "3" }], "Karimov Ali"), [null, 1], "namesakes: the student chooses");
+  assert.deepEqual(await link([ali, { ...ali, id: "3" }], "Karimov Ali", "1-5a-26"), ["grp:1-5a-26", 0]);
+  assert.deepEqual(await link([], "", "1-5a-26"), ["grp:1-5a-26", 0]);
+});
+
+test("search in the app understands every spelling the server does", () => {
+  const { norm } = require("../../lib/text");
+  const src = read("js/home.js").match(/function normSearchStr\b[\s\S]*?\n}\n/)[0];
+  const local = vm.runInNewContext(`${src} normSearchStr`);
+  for (const s of ["Şavkat Õrinov", "Shavkat O'rinov", "Shavkat Oʻrinov", "Шавкат Ўринов", "ÇORI ĞANIYEV"]) assert.equal(local(s), norm(s), s);
+  assert.equal(local("Şavkat Õrinov"), local("Shavkat Oʻrinov"));
+});

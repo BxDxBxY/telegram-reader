@@ -361,10 +361,11 @@ function normSearchStr(s) {
     к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f",
     х: "x", ц: "ts", ч: "ch", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya",
     ў: "o", қ: "q", ғ: "g", ҳ: "h",
+    õ: "o", ğ: "g", ş: "sh", ç: "ch", // the app shows names in the reformed alphabet
   };
   return String(s || "")
     .toLowerCase()
-    .replace(/[ʻ’'`‘]/g, "")
+    .replace(/[ʻʼ‘’'`´]/g, "")
     .split("")
     .map((ch) => (cyr[ch] !== undefined ? cyr[ch] : ch))
     .join("")

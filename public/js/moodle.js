@@ -148,33 +148,35 @@ function syncMoodleGradesToGpa(moodleData) {
   }
 }
 
+/** The students whose surname and first name are exactly these, in either order. */
+function studentsNamed(list, fullname) {
+  const key = (n) => normSearchStr(n).split(" ").filter(Boolean).slice(0, 2).sort().join(" ");
+  const wanted = key(fullname);
+  return wanted.includes(" ") ? (list || []).filter((s) => s && s.id && !s.is_group && key(s.full_name) === wanted) : [];
+}
+
+/**
+ * Pin the student's own timetable after a Moodle or HEMIS sign-in. A namesake's
+ * timetable is worse than none, so an ambiguous name is left to the student.
+ */
 async function autoLinkStudentFromMoodle(fullname, groupName = "") {
-  if (!fullname && !groupName) return;
   if (localStorage.getItem("uwed_pinned_profile")) return;
-  const queries = [];
-  if (fullname) {
-    const parts = String(fullname).trim().split(/\s+/);
-    if (parts.slice(0, 2).join(" ").length >= 3) queries.push(parts.slice(0, 2).join(" "));
-  }
-  if (groupName && String(groupName).trim().length >= 2) {
-    queries.push(String(groupName).trim());
-  }
-  for (const q of queries) {
+  const name = String(fullname || "").trim().split(/\s+/).slice(0, 2).join(" ");
+  const group = String(groupName || "").trim();
+  let same = [];
+  if (name.length >= 3) {
     try {
-      const data = await api(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
-      const first = Array.isArray(data.data) && (data.data.find((s) => !s.is_group) || data.data[0]);
-      if (first && first.id) {
-        savePinnedProfile("STUDENT", first.id, first.full_name || fullname || groupName);
-        return;
-      }
+      const data = await api(`/api/uwed?action=search_students&q=${encodeURIComponent(name)}&lang=${encodeURIComponent(STATE.lang)}`);
+      same = studentsNamed(data.data, fullname);
     } catch (e) {
       console.warn("student search:", e);
     }
   }
-  // Fallback: pin group directly if HEMIS gave us a group name
-  if (groupName && String(groupName).trim().length >= 2) {
-    const gClean = String(groupName).trim();
-    savePinnedProfile("STUDENT", `grp:${gClean}`, inLang(`Группа ${gClean}`, `Guruh ${gClean}`, `Group ${gClean}`));
+  if (localStorage.getItem("uwed_pinned_profile")) return; // chosen by hand meanwhile
+  if (same.length === 1) savePinnedProfile("STUDENT", same[0].id, same[0].full_name);
+  else if (group.length >= 2) savePinnedProfile("STUDENT", `grp:${group}`, inLang(`Группа ${group}`, `Guruh ${group}`, `Group ${group}`));
+  else if (same.length > 1) {
+    showToast(inLang("Нашлось несколько студентов с таким именем. Выберите себя на вкладке «Студенты».", "Bunday ismli bir neça talaba topildi. «Talabalar» bõlimida õzingizni tanlang.", "Several students have this name. Choose yourself on the Students tab."));
   }
 }
 
