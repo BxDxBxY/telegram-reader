@@ -1,0 +1,489 @@
+function resetToNow() {
+  haptic("medium");
+  const cur = detectCurrentSlotAndDay();
+  STATE.day = cur.day;
+  STATE.slot = cur.slot;
+  document.getElementById("clockStatus").textContent = cur.label;
+  renderDayAndSlotChips();
+  renderRoomsTab();
+  if (STATE.tab === "map") renderMapTab();
+}
+
+function renderFloorPills() {
+  const t = T();
+  const floors = BLOCK_FLOORS[STATE.building] || [];
+  let html = `<div class="pill pill-sm ${STATE.floor === null ? "active" : ""}" onclick="selectFloor(null)">${t.allFloors}</div>`;
+  for (const f of floors) {
+    const act = STATE.floor === f ? "active" : "";
+    const fRooms = STATE.rooms.filter(
+      (r) => r.building === STATE.building && Number(r.floor) === Number(f) && (STATE.includeOffices || isTeachingRoom(r))
+    );
+    let fFree = 0;
+    for (const r of fRooms) {
+      const dayMap = getRoomDayEvents(r.id, STATE.day);
+      const rep = STATE.roomReports[r.name];
+      const isCrowdBusy = rep && (rep.status === "busy_students" || rep.status === "locked");
+      if (!dayMap[STATE.slot] && !isCrowdBusy) fFree++;
+    }
+    const badge = fRooms.length ? ` <span style="opacity:0.85;font-size:10.5px;">🟢${fFree}</span>` : "";
+    html += `<div class="pill pill-sm ${act}" onclick="selectFloor(${f})">${f}${t.floorSuffix}${badge}</div>`;
+  }
+  document.getElementById("floorChips").innerHTML = html;
+}
+
+function toggleRoomsViewMode() {
+  haptic("light");
+  STATE.roomsViewMode = STATE.roomsViewMode === "floors" ? "grid" : "floors";
+  const btn = document.getElementById("btnRoomsViewMode");
+  const isRu = STATE.lang === "ru";
+  if (btn) {
+    btn.textContent = STATE.roomsViewMode === "floors"
+      ? (isRu ? "🗂 Карточки" : "🗂 Kartalar")
+      : (isRu ? "🏢 По этажам" : "🏢 Qavatlar");
+  }
+  renderRoomsTab();
+}
+
+function selectBuilding(b) {
+  haptic("light");
+  STATE.building = b;
+  STATE.floor = null;
+  const codes = ["ALL", "A", "B", "D"];
+  document.querySelectorAll("#buildingChips .pill").forEach((el, idx) => {
+    el.classList.toggle("active", codes[idx] === b);
+  });
+
+  const flWrap = document.getElementById("floorFilterWrap");
+  if (b === "ALL") {
+    flWrap.style.display = "none";
+  } else {
+    flWrap.style.display = "block";
+    renderFloorPills();
+  }
+  renderRoomsTab();
+  trackEvent("select_block", b);
+}
+
+function selectFloor(fl) {
+  haptic("light");
+  STATE.floor = fl;
+  renderFloorPills();
+  renderRoomsTab();
+  if (fl !== null) {
+    trackEvent("select_floor", `${STATE.building}-${fl}`);
+    refreshCurrentFloorLive();
+  }
+}
+
+function selectDay(d) {
+  haptic("light");
+  STATE.day = d;
+  renderDayAndSlotChips();
+  renderRoomsTab();
+  renderOverlapOutput();
+  if (STATE.tab === "map") renderMapTab();
+}
+
+function selectSlot(s) {
+  haptic("light");
+  STATE.slot = s;
+  renderDayAndSlotChips();
+  renderRoomsTab();
+  if (STATE.tab === "map") renderMapTab();
+}
+
+function setRoomMode(mode) {
+  haptic("light");
+  STATE.onlyFree = mode === "free";
+  document.getElementById("fltFreeOnly").classList.toggle("active", STATE.onlyFree);
+  document.getElementById("fltAllRooms").classList.toggle("active", !STATE.onlyFree);
+  renderRoomsTab();
+}
+
+function toggleOffices() {
+  haptic("light");
+  STATE.includeOffices = !STATE.includeOffices;
+  document.getElementById("teachingFilterToggle").textContent = STATE.includeOffices
+    ? T().withOffices
+    : T().onlyTeaching;
+  renderRoomsTab();
+}
+
+function renderDayAndSlotChips() {
+  const t = T();
+  let dayHtml = "";
+  for (let d = 1; d <= 6; d++) {
+    const act = STATE.day === d ? "active" : "";
+    dayHtml += `<div class="pill pill-sm ${act}" onclick="selectDay(${d})">${t.daysShort[d]}</div>`;
+  }
+  document.getElementById("dayChips").innerHTML = dayHtml;
+  document.getElementById("mapDayChips").innerHTML = dayHtml;
+  document.getElementById("ovDayChips").innerHTML = dayHtml;
+
+  let slotHtml = "";
+  for (const s of STATE.slots.slice(0, 8)) {
+    const sid = Number(s.id);
+    const act = STATE.slot === sid ? "active" : "";
+    slotHtml += `<div class="pill pill-sm ${act}" onclick="selectSlot(${sid})">${t.pairShort(sid, s.start_time)}</div>`;
+  }
+  document.getElementById("slotChips").innerHTML = slotHtml;
+  document.getElementById("mapSlotChips").innerHTML = slotHtml;
+}
+
+function isTeachingRoom(r) {
+  if (!r) return false;
+  const rType = r.type || r.room_type || "";
+  if (rType === "OFFICE" || rType === "UNIMPORTANT" || rType === "SPORT_CENTER") return false;
+  return CLASSROOM_TYPES.has(rType);
+}
+
+// Fetch this week's exams / special sessions and overlay them onto
+// STATE.eventsByRoom. The base snapshot stores the recurring class for a
+// slot, not the week's exam override, and a room free in the base schedule
+// may still hold an exam — so without this a room with an exam counts as
+// free. An exam/special OVERRIDES whatever base event sits on its slot.
+async function overlaySpecialsIntoRooms() {
+  let items = [];
+  try {
+    const res = await apiJson(`/api/uwed?action=specials&lang=${encodeURIComponent(STATE.lang)}`);
+    items = res && Array.isArray(res.items) ? res.items : [];
+  } catch (_) { return; }
+  if (!items.length) return;
+  let changed = 0;
+  for (const it of items) {
+    const rid = it.rid;
+    if (!rid || it.d == null || it.s == null) continue;
+    if (!Array.isArray(STATE.eventsByRoom[rid])) STATE.eventsByRoom[rid] = [];
+    const list = STATE.eventsByRoom[rid];
+    const ev = {
+      d: it.d, s: it.s, t: it.t, i: it.i, r: it.r,
+      g: it.g, st: it.st, ty: it.ty, ln: it.ln, lf: it.lf, _special: true,
+    };
+    const idx = list.findIndex((e) => Number(e.d) === Number(it.d) && Number(e.s) === Number(it.s));
+    if (idx >= 0) list[idx] = ev; else list.push(ev);
+    changed++;
+  }
+  STATE.specialsOverlaid = true;
+  if (changed) {
+    try { renderHomeDashboard(); } catch (_) {}
+    try { renderRoomsTab(); } catch (_) {}
+  }
+}
+
+// Module-scope JSON fetch (fetchJson is local to the loader); used by the
+// specials overlay and the exams tab.
+async function apiJson(url, tries = 2) {
+  for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (_) {}
+    await new Promise((res) => setTimeout(res, 350));
+  }
+  return null;
+}
+
+function getRoomDayEvents(roomId, day) {
+  const list = STATE.eventsByRoom[roomId] || [];
+  const map = {};
+  for (const ev of list) {
+    if (Number(ev.d) === Number(day)) map[Number(ev.s)] = ev;
+  }
+  return map;
+}
+
+function getFreeInfo(roomId, day, curSlot) {
+  const t = T();
+  const dayMap = getRoomDayEvents(roomId, day);
+  for (const s of STATE.slots) {
+    const sid = Number(s.id);
+    if (sid > curSlot && dayMap[sid]) {
+      const diff = sid - curSlot;
+      return { score: diff, isFullRest: false, text: t.freeUntil(s.start_time, diff) };
+    }
+  }
+  const isAllDay = Object.keys(dayMap).length === 0;
+  return { score: 99, isFullRest: true, text: isAllDay ? t.freeAllDay : t.freeEndDay };
+}
+
+function getFilteredRoomsForState() {
+  const t = T();
+  const q = (document.getElementById("roomSearchInput").value || "").trim().toUpperCase();
+  let pool = STATE.rooms.filter((r) => {
+    if (STATE.building !== "ALL" && r.building !== STATE.building) return false;
+    if (STATE.floor !== null && Number(r.floor) !== Number(STATE.floor)) return false;
+    return true;
+  });
+
+  let candidates = pool.filter((r) => STATE.includeOffices || isTeachingRoom(r));
+  if (candidates.length === 0 && pool.length > 0) candidates = pool;
+
+  if (q) {
+    candidates = candidates.filter((r) => {
+      const rName = (r.name || r.room_name || "").toUpperCase();
+      const rNum = (r.number || r.room_number || "").toUpperCase();
+      const rType = r.type || r.room_type || "";
+      const typeStr = (t.types[rType] || rType || "").toUpperCase();
+      return (
+        rName.includes(q) ||
+        rNum.includes(q) ||
+        typeStr.includes(q)
+      );
+    });
+  }
+  return candidates;
+}
+
+function formatCrowdTagHtml(rName) {
+  const t = T();
+  const rep = STATE.roomReports[rName];
+  if (!rep) return "";
+  if (rep.status === "open") {
+    return `<div class="crowd-tag crowd-open">${t.crowdOpen}</div>`;
+  }
+  if (rep.status === "busy_students") {
+    return `<div class="crowd-tag crowd-busy">${t.crowdBusy}</div>`;
+  }
+  if (rep.status === "locked") {
+    return `<div class="crowd-tag crowd-locked">${t.crowdLocked}</div>`;
+  }
+  return "";
+}
+
+function toggleRoomTypeFilter(typeCode) {
+  haptic("light");
+  STATE.roomTypeFilter = STATE.roomTypeFilter === typeCode ? null : typeCode;
+  const mapIds = {
+    ALL_DAY: "fltAllDayFree",
+    COMPUTER: "fltTypeComp",
+    LANGUAGE_LAB: "fltTypeLang",
+    LECTURE: "fltTypeLect",
+  };
+  for (const [code, elId] of Object.entries(mapIds)) {
+    const el = document.getElementById(elId);
+    if (el) el.classList.toggle("active", STATE.roomTypeFilter === code);
+  }
+  renderRoomsTab();
+}
+
+function renderRoomsTab() {
+  const t = T();
+  const isRu = STATE.lang === "ru";
+  const candidates = getFilteredRoomsForState();
+  const freeItems = [];
+  const busyItems = [];
+
+  for (const r of candidates) {
+    if (STATE.roomTypeFilter && STATE.roomTypeFilter !== "ALL_DAY" && r.type !== STATE.roomTypeFilter) {
+      continue;
+    }
+    const dayMap = getRoomDayEvents(r.id, STATE.day);
+    const busyEv = dayMap[STATE.slot];
+    const rep = STATE.roomReports[r.name];
+    const isLockedOrBusyCrowd = rep && (rep.status === "locked" || rep.status === "busy_students");
+
+    if (busyEv) {
+      if (!STATE.onlyFree && STATE.roomTypeFilter !== "ALL_DAY") {
+        busyItems.push({ r, isFree: false, ev: busyEv, score: -1 });
+      }
+    } else {
+      const info = getFreeInfo(r.id, STATE.day, STATE.slot);
+      const isBest = info.isFullRest && !isLockedOrBusyCrowd;
+      if (STATE.roomTypeFilter === "ALL_DAY" && !isBest) continue;
+      const adjScore = isLockedOrBusyCrowd ? 0 : info.score;
+      freeItems.push({
+        r,
+        isFree: true,
+        until: info.text,
+        score: adjScore,
+        isBest,
+      });
+    }
+  }
+
+  freeItems.sort((a, b) => b.score - a.score || (a.r.name || a.r.room_name || "").localeCompare(b.r.name || b.r.room_name || ""));
+  const items = [...freeItems, ...busyItems];
+
+  // Update Live Summary Bar (easier & faster empty room discovery!)
+  const sumTxt = document.getElementById("roomsSummaryText");
+  const bestTag = document.getElementById("roomsBestPickTag");
+  if (sumTxt) {
+    const totalCnt = freeItems.length + busyItems.length;
+    sumTxt.textContent = isRu
+      ? `🟢 Свободно: ${freeItems.length}${STATE.onlyFree ? "" : ` из ${totalCnt}`} · ${STATE.slot}-я пара`
+      : `🟢 Bõş: ${freeItems.length}${STATE.onlyFree ? "" : ` / ${totalCnt}`} · ${STATE.slot}-juftlik`;
+  }
+  if (bestTag) {
+    const topPick = freeItems.find((x) => x.isBest) || freeItems[0];
+    bestTag.textContent = topPick
+      ? (isRu ? `🔥 Лучшая: ${topPick.r.name}` : `🔥 Eng yaxşi: ${topPick.r.name}`)
+      : "";
+  }
+
+  const grid = document.getElementById("roomsGrid");
+  if (STATE.building !== "ALL") {
+    try { renderFloorPills(); } catch (_) {}
+  }
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="empty-msg" style="grid-column: 1 / -1;">${t.noRoomsMatch}</div>`;
+    return;
+  }
+
+  // Floor-grouped compact view ("🏢 По этажам")
+  if (STATE.roomsViewMode === "floors") {
+    const groups = new Map();
+    for (const it of items) {
+      const bld = it.r.building || "A";
+      const fl = it.r.floor || 1;
+      const gKey = `${bld}-${fl}`;
+      if (!groups.has(gKey)) groups.set(gKey, { bld, fl, free: 0, list: [] });
+      const g = groups.get(gKey);
+      if (it.isFree) g.free++;
+      g.list.push(it);
+    }
+    const sortedGroups = Array.from(groups.values()).sort((a, b) => a.bld.localeCompare(b.bld) || a.fl - b.fl);
+    grid.innerHTML = sortedGroups
+      .map((g) => {
+        const flLbl = isRu ? `Блок ${g.bld} · ${g.fl}-й этаж` : `${g.bld}-blok · ${g.fl}-qavat`;
+        const chips = g.list
+          .map(({ r, isFree, isBest }) => {
+            const cls = !isFree ? "busy" : isBest ? "best" : "";
+            const prefix = !isFree ? "🔴 " : isBest ? "🔥 " : "🟢 ";
+            return `<span class="floor-room-chip ${cls}" onclick="openRoomModal('${r.id}')">${prefix}${r.name}</span>`;
+          })
+          .join("");
+        return `
+          <div class="floor-group-card">
+            <div class="floor-group-head">
+              <span>🏢 ${flLbl}</span>
+              <span style="color:#34d399; font-size:11.5px;">🟢 ${g.free} / ${g.list.length}</span>
+            </div>
+            <div class="floor-room-chips">${chips}</div>
+          </div>`;
+      })
+      .join("");
+    return;
+  }
+
+  const buildDayDotsHtml = (roomId) => {
+    const dm = getRoomDayEvents(roomId, STATE.day);
+    let h = '<div class="room-day-dots" title="1–8 пара">';
+    for (let s = 1; s <= 8; s++) {
+      const busyCls = dm[s] ? " busy" : "";
+      const curCls = Number(STATE.slot) === s ? " cur" : "";
+      h += `<span class="room-dot${busyCls}${curCls}"></span>`;
+    }
+    return h + "</div>";
+  };
+
+  grid.innerHTML = items
+    .map(({ r, isFree, until, ev, isBest }) => {
+      const tLabel = t.types[r.type] || r.type;
+      const flText = r.floor ? `${r.floor}${t.floorShort}` : "";
+      const specs = [tLabel, `${r.capacity || "?"} ${t.seats}`, flText].filter(Boolean).join(" · ");
+      const crowdHtml = formatCrowdTagHtml(r.name);
+      const dotsHtml = buildDayDotsHtml(r.id);
+
+      if (isFree) {
+        const bestStyle = isBest ? "box-shadow: 0 6px 20px -6px rgba(16,185,129,0.28); border-color: rgba(16,185,129,0.35);" : "";
+        const badgeTxt = isBest ? `🔥 ${t.freeBadge}` : t.freeBadge;
+        return `
+          <div class="room-card is-free" style="${bestStyle}" onclick="openRoomModal('${r.id}')">
+            <div>
+              <div class="room-head">
+                <span class="room-code" style="font-size:19px;">${r.name}</span>
+                <span class="badge badge-free">${badgeTxt}</span>
+              </div>
+              <div class="room-specs">${specs}</div>
+            </div>
+            <div>
+              <div class="room-foot free-note" style="font-size:12.5px;">🟢 ${until}</div>
+              ${dotsHtml}
+              ${crowdHtml}
+            </div>
+          </div>
+        `;
+      } else {
+        const subj = toNewUz(ev.t || "—");
+        const instr = toNewUz(ev.i || "");
+        const k = classKind(ev);
+        const headBadge = k.isExam
+          ? `<span class="badge kbadge-exam">📝 ${k.label}</span>`
+          : `<span class="badge badge-busy">${t.busyBadge}</span>`;
+        const topic = (ev.ln && ev.ln !== ev.t) ? `<div class="slot-topic">📖 ${toNewUz(ev.ln)}</div>` : "";
+        return `
+          <div class="room-card is-busy ${k.isExam ? "is-exam" : ""}" style="opacity: 0.9;" onclick="openRoomModal('${r.id}')">
+            <div>
+              <div class="room-head">
+                <span class="room-code" style="font-size:18px;">${r.name}</span>
+                ${headBadge}
+              </div>
+              <div class="room-specs">${specs}</div>
+            </div>
+            <div>
+              <div class="room-foot"><b>${subj}</b>${instr ? " · " + instr : ""}</div>
+              ${topic}
+              ${kindBadges(ev)}
+              ${dotsHtml}
+              ${crowdHtml}
+            </div>
+          </div>
+        `;
+      }
+    })
+    .join("");
+}
+
+async function refreshCurrentFloorLive() {
+  haptic("medium");
+  const badge = document.getElementById("liveBadgeText");
+  const candidates = getFilteredRoomsForState().slice(0, 28);
+  if (!candidates.length) return;
+
+  badge.textContent = "SYNC...";
+  try {
+    const ids = candidates.map((r) => r.id).join(",");
+    const [res] = await Promise.all([
+      fetch(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(ids)}&lang=${encodeURIComponent(STATE.lang)}`),
+      loadPublicCampusState(),
+    ]);
+    const data = await res.json();
+    if (data.success && data.events) {
+      for (const [rid, evList] of Object.entries(data.events)) {
+        if (Array.isArray(evList)) STATE.eventsByRoom[rid] = evList;
+      }
+      renderHomeDashboard();
+      renderRoomsTab();
+      badge.textContent = "LIVE ✓";
+      setTimeout(() => (badge.textContent = T().liveSync), 2200);
+    } else {
+      badge.textContent = T().liveSync;
+    }
+  } catch (_) {
+    badge.textContent = T().liveSync;
+  }
+}
+
+/* Crowd-sourced Room Status Reporting */
+async function reportRoomCrowdStatus(roomName, status) {
+  haptic("medium");
+  const currentRep = STATE.roomReports[roomName];
+  const nextStatus = currentRep && currentRep.status === status ? "clear" : status;
+
+  if (nextStatus === "clear") {
+    delete STATE.roomReports[roomName];
+  } else {
+    STATE.roomReports[roomName] = {
+      room: roomName,
+      status: nextStatus,
+      updated_ms: Date.now(),
+    };
+  }
+  renderModalContent();
+  renderRoomsTab();
+  renderHomeDashboard();
+
+  trackEvent(
+    "report_room_status",
+    `${roomName}:${nextStatus}`,
+    {},
+    { room_report: { room: roomName, status: nextStatus } }
+  );
+}
