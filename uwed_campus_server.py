@@ -420,7 +420,6 @@ def perform_sync(fetcher: CampusFetcher, reason: str = "scheduled") -> bool:
                 for target_path in (
                     Path(__file__).resolve().parent / "last_snapshot.json",
                     Path(__file__).resolve().parent / "public" / "snapshot.json",
-                    Path(__file__).resolve().parent / "uwed-miniapp" / "public" / "snapshot.json",
                 ):
                     try:
                         target_path.parent.mkdir(parents=True, exist_ok=True)

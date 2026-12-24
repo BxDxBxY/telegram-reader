@@ -3,7 +3,7 @@
 const crypto = require("node:crypto");
 const { createMemoryStorage } = require("../../lib/storage/memory");
 const { setStorage } = require("../../lib/storage");
-const { resetDbCache, DB_FILE } = require("../../lib/db");
+const { resetDbCache, DB_FILE, _setCoalesceMs } = require("../../lib/db");
 const { resetSnapshotCache, SNAPSHOT_FILE } = require("../../lib/snapshot");
 const { clearUpstreamCache, _setHttp: setUpstreamHttp } = require("../../lib/upstream");
 const telegram = require("../../lib/telegram");
@@ -12,6 +12,7 @@ const { SLOTS } = require("../../lib/time");
 
 process.env.UWED_HELPDESK_TOKEN = "123456:TEST-TOKEN";
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || "silent";
+_setCoalesceMs(20);
 const ADMIN = 6906730753;
 
 const httpReply = (status, body) => ({ status, headers: {}, body: Buffer.from(JSON.stringify(body)), json: () => body });

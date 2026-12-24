@@ -29,6 +29,7 @@ node_modules/
 
 scratch/
 bot_token.txt
+relay_secret.txt
 adminkey.txt
 tunnel_url.txt
 cloudflared.log

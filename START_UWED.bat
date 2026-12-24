@@ -20,7 +20,7 @@ set "TOKENFILE=bot_token.txt"
 set "SERVER_SRC=https://raw.githubusercontent.com/BxDxBxY/telegram-reader/main/uwed_campus_server.py"
 set "CF_SRC=https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
 set "PY_SRC=https://www.python.org/ftp/python/3.12.7/python-3.12.7-amd64.exe"
-set "UWED_RELAY_SECRET=uwed_relay_b4e921e2d6cca69745a36e69b89e7f30ee46137006911066"
+set "RELAYFILE=relay_secret.txt"
 set "UWED_SYNC_INTERVAL_MINS=5"
 set "UWED_ADMIN_CHAT_ID=6906730753"
 set "UWED_NOTIFY_TELEGRAM=1"
@@ -54,6 +54,24 @@ if not defined UWED_HELPDESK_TOKEN (
     exit /b 1
 )
 set "UWED_BOT_TOKEN=!UWED_HELPDESK_TOKEN!"
+
+REM ---- relay secret (must equal UWED_RELAY_SECRET in Vercel) ----
+set "UWED_RELAY_SECRET="
+if exist "%RELAYFILE%" set /p UWED_RELAY_SECRET=<"%RELAYFILE%"
+if not defined UWED_RELAY_SECRET (
+    echo.
+    echo  Paste the relay secret ^(the SAME one set in Vercel UWED_RELAY_SECRET^),
+    echo  then press Enter. Saved locally only.
+    echo.
+    set /p "UWED_RELAY_SECRET=Relay secret: "
+    if defined UWED_RELAY_SECRET (>"%RELAYFILE%" echo !UWED_RELAY_SECRET!)
+)
+if not defined UWED_RELAY_SECRET (
+    echo [ERROR] No relay secret entered: without it anyone could use this relay.
+    echo.
+    pause
+    exit /b 1
+)
 call :derive_admin_key
 echo       Token OK, admin key derived.
 

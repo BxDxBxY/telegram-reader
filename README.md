@@ -1,3 +1,5 @@
+> В этом репозитории два проекта: **UWED Helpdesk** — бот и Mini App университета (`api/`, `lib/`, `public/`; см. [docs/DEPLOY.md](docs/DEPLOY.md) и [DOCS_UWED_PROJECT.md](DOCS_UWED_PROJECT.md)) и **tgaudit** — описан ниже.
+
 # tgaudit — аудит Telegram-аккаунта
 
 Скрипт проходит по вашим диалогам, собирает **структурированную базу** (SQLite)

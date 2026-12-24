@@ -11,7 +11,7 @@ Design principles:
 - Automatic exponential backoff on HTTP 429 / 503 / timeouts.
 - Full checkpoint/resume: if interrupted, restarts from the exact step & key
   where it left off without re-fetching completed items.
-- Exports compact public/snapshot.json & uwed-miniapp/public/snapshot.json
+- Exports compact public/snapshot.json
   for 100% offline resilience when manage.uwed.uz is unreachable.
 
 Usage:
@@ -396,7 +396,6 @@ class PoliteClient:
 def write_snapshots(snap: dict[str, Any]) -> None:
     targets = [
         ROOT_DIR / "public" / "snapshot.json",
-        ROOT_DIR / "uwed-miniapp" / "public" / "snapshot.json",
         ROOT_DIR / "data" / "last_mirror_snapshot.json",
     ]
     raw = json.dumps(snap, ensure_ascii=False)

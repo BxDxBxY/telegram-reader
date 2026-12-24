@@ -26,3 +26,10 @@ test("Uzbek bot texts use the reformed alphabet", () => {
     assert.doesNotMatch(text, /[OoGg][‘ʻʼ']/, name);
   }
 });
+
+test("every command in Telegram's menu exists and is described in all languages", () => {
+  const { NAMES, DESCRIPTIONS } = require("../../lib/bot/commands");
+  const { knows } = require("../../lib/bot/handler");
+  for (const c of NAMES) assert.ok(knows(c), c);
+  for (const l of ["ru", "uz", "en"]) assert.equal(DESCRIPTIONS[l].filter(Boolean).length, NAMES.length, l);
+});

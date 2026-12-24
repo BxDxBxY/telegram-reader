@@ -6,7 +6,8 @@
 > **Production Mini App URL:** `https://uwed-miniapp.vercel.app`  
 > **Telegram Bot:** `@uwedhelpdesk_bot`  
 > **GitHub Repository:** `https://github.com/BxDxBxY/telegram-reader`  
-> **Last Updated:** November 2026
+> **Last Updated:** December 2026  
+> **Deploy & operations guide (RU):** `docs/DEPLOY.md`
 
 ---
 
@@ -47,7 +48,7 @@
                │                                              │
                ▼                                              ▼
 ┌──────────────────────────────┐               ┌──────────────────────────────┐
-│   GitHub Gist Persistent DB  │               │   manage.uwed.uz (Live API)  │
+│ Storage: Gist or Redis       │               │   manage.uwed.uz (Live API)  │
 │     (telemetry_db.json)      │               │  * With automatic fallback to│
 │  - Users & Blocklist         │               │    local snapshot.json when  │
 │  - Maintenance Mode State    │               │    upstream is restricted!   │
@@ -88,7 +89,7 @@ To ensure UWED students never face downtime, the platform uses a 3-layer resilie
 When the administrator needs to test new features, perform updates, or restrict bot usage:
 
 ### 4.1 How It Works
-- **Admin Access Only:** When `maintenance_mode` is enabled (`true`), the bot and Mini App respond **exclusively to `@bxdxbxy`** (Telegram ID: `6906730753`).
+- **Admin Access Only:** When `maintenance_mode` is enabled (`true`), the bot and Mini App respond **only to administrators** (`ADMIN_TELEGRAM_IDS`).
 - **All Other Users (Bot):**
   - Any command (`/start`, `/help`, etc.) or text query immediately receives an official, polite maintenance notice explaining scheduled updates in Uzbek, Russian, or English.
   - Inline buttons / callbacks return a modal alert: `🛠 Botda rejaviy texnik ishlar olib borilmoqda / Ведутся технические работы.`
@@ -114,25 +115,22 @@ When the administrator needs to test new features, perform updates, or restrict 
 ## 5. Directory & File Reference
 
 ```
-c:\Dev\tg\telegram-reader\
-├── DOCS_UWED_PROJECT.md            # Comprehensive system documentation
-├── uwed_bot.py                     # Standalone Python long-polling bot reference
-├── uwed_bot_logo.jpg               # Official UWED Helpdesk brand avatar
-└── uwed-miniapp/                   # Main Production WebApp & Serverless Project
-    ├── vercel.json                 # Vercel deployment routes & edge config
-    ├── package.json                # Project dependencies
-    ├── api/
-    │   ├── webhook.js              # Telegram Bot webhook controller
-    │   ├── uwed.js                 # Upstream proxy, singleflight cache & ICS export
-    │   ├── telemetry.js            # Admin security, telemetry, and API actions
-    │   └── _telemetry.js           # Private GitHub Gist persistence & channel scraper
-    └── public/
-        ├── index.html              # Mini App UI (14 modules, 3 languages, dark/light)
-        ├── admin.html              # Admin Control Center (User inspector & broadcast)
-        ├── snapshot.json           # 715 KB offline classroom & schedule database
-        ├── campus_data.json        # Academic calendar, quotes, contacts, regulations
-        ├── hero.jpg                # UWED building hero photo banner
-        └── logo.jpg                # App logo
+telegram-reader/
+├── api/                  # Vercel entry points: access checks and routing only
+│   ├── webhook.js        #   Telegram bot
+│   ├── uwed.js           #   timetable, search, profiles, Moodle/HEMIS, lost & found
+│   └── telemetry.js      #   user actions, public state, background jobs, admin API
+├── lib/                  # All logic (no npm dependencies)
+│   ├── api/              #   Mini App and admin actions
+│   ├── bot/              #   bot screens, commands and texts
+│   ├── storage/          #   database backends: Gist, Upstash Redis, memory
+│   └── *.js              #   time, timetable, alerts, jobs, tickets, search…
+├── public/               # Mini App (index.html), admin panel, offline snapshot
+├── scripts/set-webhook.js
+├── tests/js/             # npm test
+├── docs/DEPLOY.md        # environment, webhook, schedulers, storage, troubleshooting
+├── uwed_campus_*.py, uwed_polite_mirror.py, *.bat   # optional campus PC relay
+└── tgaudit/, tests/*.py  # a separate project: Telegram account audit
 ```
 
 ---
@@ -158,12 +156,9 @@ c:\Dev\tg\telegram-reader\
 
 ## 7. Security, Anti-Scraping & Data Privacy
 
-1. **Anti-Scraping Shield (`api/uwed.js`):**
-   - Blocks automated scraping bots, python-urllib, curl, wget, scrapy, and Postman unless authenticated with `X-UWED-Client: uwed-helpdesk-v3`.
-2. **Telegram InitData Cryptographic Verification (`api/telemetry.js`):**
-   - Admin routes verify Telegram WebApp authentication signatures using HMAC-SHA256 with the bot token secret.
-3. **Strict Admin Restriction (`@bxdxbxy` Only):**
-   - All management endpoints (`/admin`, `/broadcast`, `/block`, `/allow`, `/msg`, `/addchannel`, `/delchannel`) verify that `user.id === "6906730753"` or `username === "bxdxbxy"`. Requests from any other ID silently terminate without response.
+1. **Identity:** personal data is served and changed only for a signed Telegram identity (`initData`, or the bot's launch token for keyboard buttons). User objects in request bodies are never trusted.
+2. **Admin access** is decided by the numeric Telegram ID (`ADMIN_TELEGRAM_IDS`), never by username.
+3. **Webhook** calls are checked against `TELEGRAM_WEBHOOK_SECRET`; background jobs accept `CRON_SECRET`.
 4. **User Blocking & Telemetry:**
    - The admin can view full user action streams and block malicious accounts in 1 click. Blocked users receive a permanent access denial notice across both the bot and Mini App.
 
@@ -180,40 +175,6 @@ All dynamic and static Uzbek text adheres to the official Uzbek Latin orthograph
 
 ---
 
-## 9. Deployment & Synchronization
+## 9. Deployment
 
-### Deploying Mini App & Serverless API to Vercel
-```powershell
-cd c:\Dev\tg\telegram-reader\uwed-miniapp
-npx vercel --prod --yes
-```
-
-### Git Repository Synchronization
-```powershell
-cd c:\Dev\tg\telegram-reader
-git add .
-git commit -m "feat(uwed): full maintenance mode restriction, offline snapshot resilience, and technical docs"
-git push origin main
-```
-
-
----
-
-## 10. University Campus Server & Intranet Relay (`uwed_campus_server.py`)
-
-When the university IT blocks external traffic from outside the university campus network:
-
-### 10.1 Architecture
-The campus server script `uwed_campus_server.py` runs directly inside UWED campus (on the office PC, laptop, or server) with direct intranet access to `manage.uwed.uz`:
-
-1. **Full Harvester:** Crawls slots, rooms, teachers, all academic groups, students, and all weekly room events.
-2. **Cloud Sync Engine:** Pushes fresh snapshots to Vercel via `/api/telemetry?action=sync_snapshot` so the Mini App always has 100% complete data even if the campus PC sleeps.
-3. **Local HTTP Relay (Port 8080):** Serves as an intranet forward proxy. If paired with Cloudflare Tunnel (`cloudflared tunnel --url http://127.0.0.1:8080`), Vercel routes live student queries directly through it.
-4. **Standalone Telegram Bot Mode:** If started with `--bot`, it detaches the webhook and runs the bot directly inside the university network via long-polling (`getUpdates`).
-5. **24/7 Windows Keep-Alive:** Automatically disables sleep and Wi-Fi power saving.
-
-### 10.2 How to Run on Campus Server / Office PC
-- **Windows:** Double-click `run_campus_server.bat` (or run `python uwed_campus_server.py`).
-- **Windows Auto-Start:** Run `setup_office_pc.bat` once to install the Startup shortcut.
-- **Linux:** Run `bash run_campus_server.sh` or configure `uwed-campus.service` under systemd.
-- **Standalone Bot Mode:** `python uwed_campus_server.py --bot`
+Vercel deploys `main` automatically. Environment variables, webhook setup, schedulers and storage migration are described in `docs/DEPLOY.md`.
