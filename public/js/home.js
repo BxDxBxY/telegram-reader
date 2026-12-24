@@ -84,14 +84,14 @@ function renderHomeDashboard() {
         const nextSlot = STATE.slots.find((s) => Number(s.id) === Number(nextCls.slot_id || nextCls.s));
         parts.push(
           `📚 <b>${todayClasses.length} ${isRu ? "пар(ы)" : "dars"}</b>` +
-            (nextCls ? ` · ${isRu ? "ближ." : "keyingi"}: <b>${toNewUz(nextCls.title || nextCls.t || "").slice(0, 28)}</b>${nextSlot ? ` (${nextSlot.start_time})` : ""}` : "")
+            (nextCls ? ` · ${isRu ? "ближ." : "keyingi"}: <b>${esc(toNewUz(nextCls.title || nextCls.t || "").slice(0, 28))}</b>${esc(nextSlot ? ` (${nextSlot.start_time})` : "")}` : "")
         );
       }
       if (mdlIdent && Array.isArray(mdlIdent.deadlines)) {
         const nowSec = Math.floor(Date.now() / 1000);
         const soon48 = mdlIdent.deadlines.filter((d) => d.time && d.time > nowSec && d.time - nowSec <= 48 * 3600);
         if (soon48.length) {
-          parts.push(`⏳ <b>${soon48.length} ${isRu ? "дедл. Moodle в 48ч" : "Moodle dedlayn (48s)"}</b>: ${soon48[0].name || ""}`);
+          parts.push(`⏳ <b>${soon48.length} ${isRu ? "дедл. Moodle в 48ч" : "Moodle dedlayn (48s)"}</b>: ${esc(soon48[0].name || "")}`);
         }
       }
       try {
@@ -101,7 +101,7 @@ function renderHomeDashboard() {
           .filter((ex) => ex && ex.date && String(ex.date) >= todayIso)
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
         if (nextEx) {
-          parts.push(`📝 <b>${isRu ? "Ближайший экзамен" : "Yaqin imtihon"}:</b> ${toNewUz(nextEx.subject || "")} (${nextEx.date}${nextEx.time ? ` ${nextEx.time}` : ""})`);
+          parts.push(`📝 <b>${isRu ? "Ближайший экзамен" : "Yaqin imtihon"}:</b> ${esc(toNewUz(nextEx.subject || ""))} (${esc(nextEx.date)}${esc(nextEx.time ? ` ${nextEx.time}` : "")})`);
         }
       } catch (_) {}
       if (parts.length) {
@@ -131,7 +131,7 @@ function renderHomeDashboard() {
       for (const b of extras) {
         const nm = b["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || b.name_uz || b.code;
         const ic = icons[b.code] || "📍";
-        chips.push(`<div class="campus-extra-chip" onclick="switchTab('map'); setTimeout(()=>selectMap3DBuilding('${b.code}'), 200);">${ic} ${nm}</div>`);
+        chips.push(`<div class="campus-extra-chip" onclick="switchTab('map'); setTimeout(()=>selectMap3DBuilding(${jsArg(b.code)}), 200);">${ic} ${esc(nm)}</div>`);
       }
       strip.innerHTML = chips.join("");
       strip.style.display = chips.length ? "flex" : "none";
@@ -182,6 +182,7 @@ function switchTab(tab) {
   if (tab === "opps") renderOppsTab();
   if (tab === "docs") renderDocsTab();
   if (tab === "lf") loadLfTab();
+  if (tab === "feedback") openFeedbackTab();
   if (tab === "profile") renderProfileTab();
   window.scrollTo({ top: 0, behavior: "smooth" });
   trackEvent("navigate_tab", tab);
@@ -278,7 +279,7 @@ function clearSearchHistory() {
   try { localStorage.removeItem("uwed_search_history_v1"); } catch (_) {}
   const hBox = document.getElementById("heroGlobalSearchResults");
   if (hBox) hBox.style.display = "none";
-  if (STATE.currentTab === "students") renderStudentsDefault();
+  if (STATE.tab === "students") renderStudentsDefault();
   showToast(STATE.lang === "ru" ? "История поиска очищена" : "Qidiruv tarixi tozalandi");
 }
 
@@ -308,12 +309,12 @@ function renderSearchHistoryHtml(filterKind = null) {
           .map((h) => {
             const alias = h.kind === "STUDENT" ? getStudentAlias(h.id) : "";
             const dispTitle = alias ? `${alias} (${h.title.replace(/^🎓\s*/, "").replace(/^Talaba:\s*/i, "").replace(/^Студент:\s*/i, "")})` : h.title;
-            const safeT = dispTitle.replace(/'/g, "\\'");
+            const safeT = dispTitle;
             return `
-              <div class="list-item" style="padding:9px 12px;" onclick="openHistoryEntry('${h.kind}', '${h.id}', '${safeT}')">
+              <div class="list-item" style="padding:9px 12px;" onclick="openHistoryEntry(${jsArg(h.kind)}, ${jsArg(h.id)}, ${jsArg(safeT)})">
                 <div class="list-main">
-                  <div class="list-title" style="font-size:13px;">${iconFor(h.kind)} ${dispTitle}</div>
-                  ${h.sub ? `<div class="list-sub" style="font-size:11px;">${h.sub}</div>` : ""}
+                  <div class="list-title" style="font-size:13px;">${esc(iconFor(h.kind))} ${esc(dispTitle)}</div>
+                  ${h.sub ? `<div class="list-sub" style="font-size:11px;">${esc(h.sub)}</div>` : ""}
                 </div>
                 <span style="color:var(--text-muted); font-size:16px;">›</span>
               </div>`;
@@ -391,123 +392,114 @@ function clearHeroGlobalSearch() {
   if (box) box.style.display = "none";
 }
 
-/* ─── GLOBAL HERO SEARCH (Rooms, Teachers, Buildings, Leadership, Docs) ─── */
-function onHeroGlobalSearch(rawQ) {
-  const box = document.getElementById("heroGlobalSearchResults");
-  const clrBtn = document.getElementById("heroSearchClearBtn");
-  const q = (rawQ || "").trim().toLowerCase();
-  if (clrBtn) clrBtn.style.display = rawQ && rawQ.length ? "block" : "none";
-  if (q.length < 2) {
-    onHeroGlobalSearchFocus();
-    return;
-  }
+/* ─── GLOBAL SEARCH: instant results from the device, then the server's ─── */
+const SEARCH_ICONS = { rooms: "🚪", teachers: "👨‍🏫", groups: "👥", students: "🎓", events: "📅", lost_found: "🔎", places: "🏢" };
+const SEARCH_ORDER = ["rooms", "teachers", "groups", "students", "events", "lost_found", "places"];
+let heroSearch = { q: "", timer: null, hits: [] };
+
+const inLang = (o) => (o && (o[STATE.lang] || o.ru || o.uz)) || "";
+const byLang = (o, field) => o[`${field}_${STATE.lang}`] || o[`${field}_ru`] || o[`${field}_uz`] || "";
+
+/** Buildings, services, leadership: only the device knows these. */
+function searchPlaces(query) {
+  const q = query.toLowerCase();
+  const data = STATE.campusData || {};
   const hits = [];
-  // 1. Rooms
-  for (const r of STATE.rooms) {
-    if ((r.name || "").toLowerCase().includes(q) || (r.building || "").toLowerCase() === q) {
-      hits.push({
-        icon: "🚪",
-        title: r.name,
-        sub: `${r.building}-blok · ${r.floor || 1}-qavat`,
-        act: () => { box.style.display = "none"; openRoomModal(r.id); },
-      });
-      if (hits.length >= 4) break;
+  const openMap = (code) => () => { switchTab("map"); setTimeout(() => selectMap3DBuilding(code), 250); };
+  for (const b of data.buildings || []) {
+    const name = byLang(b, "name") || b.code;
+    if (name.toLowerCase().includes(q) || String(b.code || "").toLowerCase() === q) hits.push({ title: name, sub: "", act: openMap(b.code) });
+    for (const r of b.rooms || []) {
+      const title = byLang(r, "name");
+      if (title.toLowerCase().includes(q)) hits.push({ title, sub: name, act: openMap(b.code) });
     }
   }
-  // 2. Teachers (supports First+Last, Last+First, initials, Cyrillic/Latin)
-  for (const tc of STATE.teachers) {
-    if (smartPersonMatch(tc.full_name || "", rawQ)) {
-      hits.push({
-        icon: "👨‍🏫",
-        title: toNewUz(tc.full_name),
-        sub: "Õqituvçi radari va jadvali",
-        act: () => {
-          box.style.display = "none";
-          openPersonModal("TEACHER", tc.id, tc.full_name);
-        },
-      });
-      if (hits.length >= 8) break;
-    }
+  for (const p of data.leadership || []) {
+    if (`${inLang(p.name)} ${inLang(p.title)}`.toLowerCase().includes(q)) hits.push({ title: inLang(p.name), sub: inLang(p.title), act: () => switchTab("docs") });
   }
-  // 3. Buildings & Campus Rooms from campus_data.json
-  const bList = (STATE.campusData && STATE.campusData.buildings) || [];
-  for (const b of bList) {
-    const bName = b["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || b.name_uz || b.code;
-    if (bName.toLowerCase().includes(q) || (b.code || "").toLowerCase() === q) {
-      hits.push({
-        icon: "🏢",
-        title: bName,
-        sub: "3D Xarita",
-        act: () => {
-          box.style.display = "none";
-          switchTab("map");
-          setTimeout(() => selectMap3DBuilding(b.code), 250);
-        },
-      });
-    }
-    for (const rm of b.rooms || []) {
-      const rTitle = rm["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || rm.name_uz || "";
-      if (rTitle.toLowerCase().includes(q)) {
-        hits.push({
-          icon: "📍",
-          title: rTitle,
-          sub: `${bName} · ${rm.floor || 1}-qavat`,
-          act: () => {
-            box.style.display = "none";
-            switchTab("map");
-            setTimeout(() => selectMap3DBuilding(b.code), 250);
-          },
-        });
-      }
-    }
-  }
-  // 4. Leadership
-  for (const ld of (STATE.campusData && STATE.campusData.leadership) || []) {
-    const lName = (ld.name && (ld.name[STATE.lang] || ld.name.uz)) || "";
-    const lTitle = (ld.title && (ld.title[STATE.lang] || ld.title.uz)) || "";
-    if (lName.toLowerCase().includes(q) || lTitle.toLowerCase().includes(q)) {
-      hits.push({
-        icon: "👔",
-        title: lName,
-        sub: lTitle,
-        act: () => {
-          box.style.display = "none";
-          switchTab("docs");
-        },
-      });
-    }
-  }
+  return hits.slice(0, 5);
+}
 
-  if (!hits.length) {
-    hits.push({
-      icon: "🎓",
-      title: `Talaba qidiruvi: "${rawQ}"`,
-      sub: "Talabalar jadvalidan qidirish →",
-      act: () => {
-        box.style.display = "none";
-        switchTab("students");
-        const sInp = document.getElementById("studentSearchInput");
-        if (sInp) {
-          sInp.value = rawQ;
-          onStudentSearchInput();
-        }
-      },
-    });
-  }
+function searchOnDevice(query) {
+  const q = query.toLowerCase().replace(/\s+/g, "");
+  const flat = (s) => String(s || "").toLowerCase().replace(/[-\s]/g, "");
+  return {
+    rooms: STATE.rooms.filter((r) => flat(r.name).includes(flat(q))).slice(0, 5).map((r) => ({ id: r.id, name: r.name, building: r.building, floor: r.floor })),
+    teachers: STATE.teachers.filter((p) => smartPersonMatch(p.full_name || "", query)).slice(0, 5).map((p) => ({ id: p.id, name: p.full_name })),
+  };
+}
 
-  window.__heroHits = hits.slice(0, 10);
-  box.innerHTML = window.__heroHits
-    .map(
-      (h, idx) => `
-      <div onclick="window.__heroHits[${idx}].act()" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.06);">
-        <span style="font-size:18px;">${h.icon}</span>
-        <div style="min-width:0;flex:1;">
-          <div style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${h.title}</div>
-          <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${h.sub}</div>
-        </div>
-        <span style="color:#38bdf8;font-size:12px;font-weight:800;">→</span>
-      </div>`
-    )
-    .join("");
+const SEARCH_OPEN = {
+  rooms: (x) => ({ title: x.name, sub: [x.building, x.floor && `${x.floor}${T().floorSuffix}`].filter(Boolean).join(" · "), act: () => openRoomModal(x.id) }),
+  teachers: (x) => ({ title: toNewUz(x.name), sub: "", act: () => openPersonModal("TEACHER", x.id, x.name) }),
+  groups: (x) => ({ title: x.name, sub: "", act: () => openPersonModal("STUDENT", x.id, x.name) }),
+  students: (x) => ({ title: toNewUz(x.name), sub: x.group || "", act: () => openPersonModal("STUDENT", x.id, x.name) }),
+  events: (x) => ({ title: toNewUz(x.name), sub: [x.date, x.time, x.location].filter(Boolean).join(" · "), act: () => openEventCard(x.id) }),
+  lost_found: (x) => ({ title: toNewUz(x.name), sub: x.place || "", act: () => switchTab("lf") }),
+};
+
+function openEventCard(id) {
+  STATE.eventCat = "all";
+  STATE.eventChannel = "all";
+  STATE.expandedEvents.add(id);
+  STATE.eventsPage = 50; // make sure the card is on the page
+  switchTab("events");
+  setTimeout(() => {
+    const el = document.getElementById(`ev_${id}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 150);
+}
+
+function openHeroHit(i) {
+  document.getElementById("heroGlobalSearchResults").style.display = "none";
+  heroSearch.hits[i].act();
+}
+
+function renderHeroResults(results, query, loading) {
+  const box = document.getElementById("heroGlobalSearchResults");
+  const t = T();
+  const groups = { places: searchPlaces(query) };
+  for (const [k, open] of Object.entries(SEARCH_OPEN)) groups[k] = (results[k] || []).map(open);
+  heroSearch.hits = [];
+  let html = "";
+  for (const k of SEARCH_ORDER) {
+    if (!groups[k].length) continue;
+    html += `<div class="search-group">${t.searchGroups[k]}</div>`;
+    for (const h of groups[k]) {
+      html += `
+        <button type="button" class="search-hit" onclick="openHeroHit(${heroSearch.hits.length})">
+          <span>${SEARCH_ICONS[k]}</span>
+          <span class="search-hit-text"><b>${esc(h.title)}</b>${h.sub ? `<small>${esc(h.sub)}</small>` : ""}</span>
+        </button>`;
+      heroSearch.hits.push(h);
+    }
+  }
+  if (loading) html += `<div class="search-group">⏳ ${t.globalSearching}</div>`;
+  else if (!html) html = `<div class="empty-msg" style="padding:12px;">${esc(t.globalNothing(query))}</div>`;
+  box.innerHTML = html;
   box.style.display = "block";
+}
+
+function onHeroGlobalSearch(rawQ) {
+  const query = String(rawQ || "").trim();
+  clearTimeout(heroSearch.timer);
+  heroSearch.q = query;
+  document.getElementById("heroSearchClearBtn").style.display = rawQ ? "block" : "none";
+  if (query.length < 2) {
+    document.getElementById("heroGlobalSearchResults").style.display = "none";
+    return onHeroGlobalSearchFocus();
+  }
+  const local = searchOnDevice(query);
+  renderHeroResults(local, query, true);
+  heroSearch.timer = setTimeout(async () => {
+    let results = local;
+    try {
+      const res = await api(`/api/uwed?action=search&q=${encodeURIComponent(query)}&lang=${STATE.lang}`, { timeout: 12000 });
+      if (res.success) results = res.results;
+      trackEvent("search_query", `global:${query}`);
+    } catch (e) {
+      console.warn("server search failed:", e.code || e);
+    }
+    if (heroSearch.q === query) renderHeroResults(results, query, false); // a newer query may be running
+  }, 350);
 }

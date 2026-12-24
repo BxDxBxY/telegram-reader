@@ -32,7 +32,7 @@ function renderOverlapSelectedChips() {
       const loadingTxt = p.loading ? " ⏳" : ` (${(p.events || []).length})`;
       return `
         <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:99px; background:${bg}; border:1px solid ${brd}; color:${clr}; font-size:12px; font-weight:800;">
-          <span>${p.title}${loadingTxt}</span>
+          <span>${esc(p.title)}${loadingTxt}</span>
           <span onclick="removeOverlapPerson(${idx})" style="cursor:pointer; opacity:0.85; padding:0 2px;">✕</span>
         </span>`;
     })
@@ -146,8 +146,8 @@ function onOverlapMultiSearch() {
     const seenIds = new Set();
     try {
       const [tRes, sRes] = await Promise.all([
-        fetch(`/api/uwed?action=search_teachers&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`).then((r) => r.json()),
-        fetch(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`).then((r) => r.json()),
+        api(`/api/uwed?action=search_teachers&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`),
+        api(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`),
       ]);
       for (const t of (tRes.data || []).slice(0, 4)) {
         if (!seenIds.has(`T:${t.id}`)) {
@@ -190,10 +190,10 @@ function onOverlapMultiSearch() {
     resBox.innerHTML = items.length
       ? items
           .map((it) => {
-            const safeT = it.title.replace(/'/g, "\\'");
+            const safeT = it.title;
             return `
-              <div class="list-item" style="padding:9px 12px;" onclick="addOverlapPerson('${it.kind}', '${it.id}', '${safeT}')">
-                <div class="list-title" style="font-size:13px;">${it.title}</div>
+              <div class="list-item" style="padding:9px 12px;" onclick="addOverlapPerson(${jsArg(it.kind)}, ${jsArg(it.id)}, ${jsArg(safeT)})">
+                <div class="list-title" style="font-size:13px;">${esc(it.title)}</div>
                 <span style="color:#34d399; font-size:12px; font-weight:800;">+ Добавить</span>
               </div>
             `;
@@ -221,31 +221,35 @@ async function fetchPersonScheduleEvents(kind, id) {
     }
     return list;
   }
-  let apiList = [];
-  try {
-    const res = await fetch(`/api/uwed?action=events&type=${kind}&id=${encodeURIComponent(id)}&lang=${encodeURIComponent(STATE.lang)}`);
-    const data = await res.json();
-    apiList = Array.isArray(data.data) ? data.data : [];
-  } catch (_) {}
+  return (await loadPersonSchedule(kind, id)).events;
+}
 
-  // Offline fallback from local snapshot events
-  if (apiList.length === 0 && (String(id).startsWith("grp:") || kind === "STUDENT")) {
-    const targetGrp = String(id).replace(/^grp[:_]/i, "").toUpperCase();
+/**
+ * Timetable of a person or group for the current week.
+ * `live` tells a real answer (even an empty one) from the offline fallback.
+ */
+async function loadPersonSchedule(kind, id) {
+  if (kind === "STREAM") return { events: await fetchPersonScheduleEvents(kind, id), live: false, week: null };
+  try {
+    const data = await api(`/api/uwed?action=events&type=${kind}&id=${encodeURIComponent(id)}&lang=${encodeURIComponent(STATE.lang)}`);
+    if (Array.isArray(data.data) && (data.data.length || !data.fallback)) {
+      return { events: data.data, live: !data.fallback && !data.stale, week: data.week || null };
+    }
+  } catch (e) {
+    console.warn("schedule not loaded:", e.code || e);
+  }
+  // Rebuild a group's timetable from the room timetable already on the device.
+  const group = /^grp[:_]/i.test(String(id)) ? String(id).replace(/^grp[:_]/i, "").toUpperCase() : "";
+  const events = [];
+  if (group) {
     for (const r of STATE.rooms) {
       for (const ev of STATE.eventsByRoom[r.id] || []) {
-        if (ev.g && ev.g.toUpperCase().includes(targetGrp)) {
-          apiList.push({
-            week_day: ev.d,
-            slot_id: ev.s,
-            title: ev.t,
-            room_number: r.name || r.room_name,
-            instructor: ev.i,
-          });
-        }
+        const groups = String(ev.grp || ev.g || "").toUpperCase().split(/[\s,;]+/);
+        if (groups.includes(group)) events.push({ week_day: ev.d, slot_id: ev.s, title: ev.t, room_number: r.name || r.room_name, instructor: ev.i });
       }
     }
   }
-  return apiList;
+  return { events, live: false, week: null };
 }
 
 async function chooseOverlapPerson(slotNum, kind, id, title) {
@@ -342,8 +346,8 @@ function renderOverlapOutput() {
           <div class="slot-row free">
             <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
             <div class="slot-info">
-              <div class="slot-subj" style="color:#34d399;">🟢 ${isRu ? `Все ${people.length} свободны!` : `Barça (${people.length}) bõş!`}</div>
-              <div class="slot-meta">${people.map((p) => p.title).join(" · ")}</div>
+              <div class="slot-subj" style="color:#34d399;">🟢 ${esc(isRu ? `Все ${people.length} свободны!` : `Barça (${people.length}) bõş!`)}</div>
+              <div class="slot-meta">${esc(people.map((p) => p.title).join(" · "))}</div>
               <button class="btn-sm" style="margin-top:6px; font-size:11px;" onclick="openFreeRoomsForSlot(${sid}, ${d})">🚪 ${isRu ? "Свободные аудитории в это окно" : "Bu vaqtda bõş xonalar"}</button>
             </div>
           </div>`);
@@ -353,8 +357,8 @@ function renderOverlapOutput() {
           <div class="slot-row" style="border-left:4px solid #38bdf8; background:rgba(56,189,248,0.09);">
             <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
             <div class="slot-info">
-              <div class="slot-subj" style="color:#38bdf8;">🤝 ${isRu ? "Общая пара!" : "Umumiy dars!"} ${toNewUz(ev0.title || ev0.t || "")}</div>
-              <div class="slot-meta" style="margin-top:3px;">🚪 Ауд. <b>${ev0.room_number || ev0.r || "—"}</b> · 👨‍🏫 ${toNewUz(ev0.instructor || ev0.i || "—")}</div>
+              <div class="slot-subj" style="color:#38bdf8;">🤝 ${isRu ? "Общая пара!" : "Umumiy dars!"} ${esc(toNewUz(ev0.title || ev0.t || ""))}</div>
+              <div class="slot-meta" style="margin-top:3px;">🚪 Ауд. <b>${esc(ev0.room_number || ev0.r || "—")}</b> · 👨‍🏫 ${esc(toNewUz(ev0.instructor || ev0.i || "—"))}</div>
             </div>
           </div>`);
       } else {
@@ -366,8 +370,8 @@ function renderOverlapOutput() {
           .map((p, idx) => {
             const ev = evs[idx];
             return ev
-              ? `🔴 <b>${p.title}:</b> ${ev.room_number || ev.r || "?"} (${toNewUz(ev.title || ev.t || "")})`
-              : `🟢 <b>${p.title}:</b> ${t.ovPersonFree || "Свободен"}`;
+              ? `🔴 <b>${esc(p.title)}:</b> ${esc(ev.room_number || ev.r || "?")} (${esc(toNewUz(ev.title || ev.t || ""))})`
+              : `🟢 <b>${esc(p.title)}:</b> ${t.ovPersonFree || "Свободен"}`;
           })
           .join("<br>");
         dayRows.push(`
@@ -385,7 +389,7 @@ function renderOverlapOutput() {
       const dayTitle = (t.daysFull && t.daysFull[d]) || t.daysShort[d];
       htmlSections.push(`
         <div style="margin-bottom:12px;">
-          <div style="font-size:12.5px; font-weight:800; color:#38bdf8; margin-bottom:6px;">📌 ${dayTitle}</div>
+          <div style="font-size:12.5px; font-weight:800; color:#38bdf8; margin-bottom:6px;">📌 ${esc(dayTitle)}</div>
           ${dayRows.length ? dayRows.join("") : `<div style="font-size:11.5px; color:var(--text-muted); padding:6px 10px;">${isRu ? "Нет общих окон в этот день" : "Bu kuni umumiy bõş vaqt yõq"}</div>`}
         </div>`);
     } else {

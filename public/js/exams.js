@@ -10,7 +10,7 @@ async function renderExamsTab() {
   const dayWrap = document.getElementById("examsDayChips");
   if (dayWrap && !dayWrap.dataset.built) {
     let h = `<div class="pill pill-sm ${STATE.examsDay === "ALL" ? "active" : ""}" data-exday="ALL" onclick="setExamDay('ALL')">${isRu ? "Все дни" : (STATE.lang === "en" ? "All days" : "Barçasi")}</div>`;
-    for (let d = 1; d <= 6; d++) h += `<div class="pill pill-sm" data-exday="${d}" onclick="setExamDay('${d}')">${t.daysShort[d]}</div>`;
+    for (let d = 1; d <= 6; d++) h += `<div class="pill pill-sm" data-exday="${d}" onclick="setExamDay(${jsArg(d)})">${t.daysShort[d]}</div>`;
     dayWrap.innerHTML = h;
     dayWrap.dataset.built = "1";
   }
@@ -91,15 +91,15 @@ function renderExamsList() {
         const c = String(cand || "").trim();
         if (c && !GENERIC_TY.test(c) && !/^\d+$/.test(c) && c !== x.t) { topicTxt = c; break; }
       }
-      const topic = topicTxt ? `<div class="slot-topic">📖 ${toNewUz(topicTxt)}</div>` : "";
+      const topic = topicTxt ? `<div class="slot-topic">📖 ${esc(toNewUz(topicTxt))}</div>` : "";
       html += `
-        <div class="slot-row busy ${k.cls}" style="margin-bottom:6px;">
-          <div class="slot-time">${t.pairLabel(x.s)}<span>${slot.start_time}${slot.end_time ? "–" + slot.end_time : ""}</span></div>
+        <div class="slot-row busy ${esc(k.cls)}" style="margin-bottom:6px;">
+          <div class="slot-time">${t.pairLabel(x.s)}<span>${slot.start_time}${esc(slot.end_time ? "–" + slot.end_time : "")}</span></div>
           <div class="slot-info">
-            <div class="slot-subj">${k.isExam ? "📝" : (k.icon || "📘")} ${toNewUz(x.t || "—")}</div>
+            <div class="slot-subj">${esc(k.isExam ? "📝" : (k.icon || "📘"))} ${esc(toNewUz(x.t || "—"))}</div>
             ${kindBadges({ study_type: x.st, lesson_format: x.lf })}
-            <div class="slot-meta">🚪 <b>${x.r || "—"}</b>${x.i ? " · " + toNewUz(x.i) : ""}</div>
-            ${groups ? `<div class="slot-meta">👥 ${groups}</div>` : ""}
+            <div class="slot-meta">🚪 <b>${esc(x.r || "—")}</b>${esc(x.i ? " · " + toNewUz(x.i) : "")}</div>
+            ${groups ? `<div class="slot-meta">👥 ${esc(groups)}</div>` : ""}
             ${topic}
           </div>
         </div>`;

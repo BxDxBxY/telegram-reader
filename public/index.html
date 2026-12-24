@@ -39,7 +39,6 @@
         <div style="min-width: 0;">
           <div style="display:flex; align-items:center; gap:5px;">
             <div class="brand-title" id="hdrTitle">UWED Helpdesk</div>
-            <span id="campusWifiBadge" style="display:none; font-size:9.5px; font-weight:700; color:#10b981; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.35); padding:1px 6px; border-radius:8px;">📡 UWED Wi-Fi</span>
           </div>
           <div class="brand-sub" id="clockStatus">...</div>
         </div>
@@ -58,6 +57,7 @@
   </header>
 
   <main class="container">
+    <div id="statusNotice" role="status" class="status-notice" style="display:none;"></div>
     <!-- Pinned Personal Schedule Banner -->
     <div id="savedProfileBanner" class="pinned-bar" style="display: none;"></div>
 
@@ -623,6 +623,9 @@
           Anonim yoki ochiq murojaat, taklif va shikoyatlaringizni yuboring:
         </div>
 
+        <div class="row-label" id="fbCatLbl"></div>
+        <div id="fbCategoryRow" class="chips-scroll" style="margin-bottom:12px;"></div>
+
         <div class="row-label" id="fbRateLbl">Baho bering</div>
         <div class="stars-row" id="fbStarsRow">
           <button class="star-btn" onclick="setFbRating(1)">1 ★</button>
@@ -644,6 +647,8 @@
         <button class="submit-btn" id="fbSubmitBtn" onclick="submitFeedback()">Yuboriş</button>
         <div id="fbStatusMsg" style="margin-top:10px; font-size:12.5px; text-align:center; color:#34d399; display:none;"></div>
       </div>
+      <div class="section-hdr" style="margin:14px 2px 8px; font-size:14px; font-weight:800;" id="myTicketsTitle"></div>
+      <div id="myTicketsBox"></div>
     </section>
 
     <!-- 9. MOODLE UWED VIEW (moodle.uwed.uz Deadlines, Grades & Courses) -->
@@ -881,7 +886,7 @@
         <input type="text" class="search-input" id="lfPlaceInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Qayerda? (masalan: B-bino, 2-qavat)" />
         <input type="text" class="search-input" id="lfContactInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Telegram @username (masalan: @username)" />
         <textarea class="fb-textarea" id="lfDescInput" style="min-height:60px; margin-top:0;" placeholder="Batafsil tavsif..."></textarea>
-        <button class="submit-btn" onclick="submitLfPost()">📢 E’lonni chiqarish</button>
+        <button class="submit-btn" id="lfNewPostSubmit" onclick="submitLfPost()">📢 E’lonni chiqarish</button>
       </div>
 
       <div class="chips-scroll" style="margin-bottom:10px;">
@@ -1145,6 +1150,21 @@
     </button>
   </nav>
 
+  <!-- Event clashes with a class -->
+  <div class="modal-backdrop" id="conflictModal" style="z-index:10001;" onclick="if(event.target===this) closeConflictModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div style="font-size:16px; font-weight:800;" id="conflictModalTitle"></div>
+        <button class="modal-close" onclick="closeConflictModal()">✕</button>
+      </div>
+      <div class="modal-body" id="conflictModalBody"></div>
+      <div style="display:flex; gap:8px; padding:0 16px 18px;">
+        <button class="btn-sm" id="btnConflictCancel" style="flex:1; padding:11px;" onclick="closeConflictModal()"></button>
+        <button class="submit-btn" id="btnConflictConfirm" style="flex:1; margin:0;"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Detailed Class / Pair Info Bottom Sheet -->
   <div class="class-detail-backdrop" id="classDetailBackdrop" onclick="if(event.target===this) closeClassDetailModal()">
     <div class="class-detail-sheet">
@@ -1172,6 +1192,8 @@
   <script src="/js/moodle.js"></script>
   <script src="/js/gpa.js"></script>
   <script src="/js/info.js"></script>
+  <script src="/js/lostfound.js"></script>
+  <script src="/js/tickets.js"></script>
   <script src="/js/rooms.js"></script>
   <script src="/js/people.js"></script>
   <script src="/js/overlap.js"></script>

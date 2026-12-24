@@ -38,13 +38,13 @@ function renderMaintenanceScreen() {
       badge: "REJAVIY TEXNIK SOZLASH",
       title: "Texnik profilaktika",
       sub: "UWED Helpdesk tizimida yangilanish va optimallashtirish ishlari olib borilmoqda.",
-      desc: "Hurmatli talaba! Ayni damda serverlarimizda rejaviy yangilanish va tizimni kuchaytirish ishlari ketmoqda. Shu sababli Mini App faoliyati vaqtincha to‘xtatildi.",
+      desc: "Hurmatli talaba! Ayni damda serverlarimizda rejaviy yangilanish va tizimni kuchaytirish ishlari ketmoqda. Shu sababli Mini App faoliyati vaqtinça tõxtatildi.",
       feature1: "🚀 Yangi imkoniyatlar va tezkor qidiruv",
       feature2: "⚡️ Barqaror 24/7 server infratuzilmasi",
       feature3: "🔒 Shaxsiy ma’lumotlar xavfsizligi",
-      note: "Tez orada to‘liq hajmda ishga tushiriladi. Sabringiz uchun minnatdormiz!",
-      btnRetry: "🔄 Qayta tekshirish",
-      btnBot: "💬 Botga o‘tish",
+      note: "Tez orada tõliq hajmda işga tuşiriladi. Sabringiz uchun minnatdormiz!",
+      btnRetry: "🔄 Qayta tekşiriş",
+      btnBot: "💬 Botga õtiş",
     },
     ru: {
       badge: "ПЛАНОВЫЕ ТЕХНИЧЕСКИЕ РАБОТЫ",
@@ -72,7 +72,7 @@ function renderMaintenanceScreen() {
     },
   };
 
-  const t = maintTexts[curLang] || maintTexts.uz;
+  const mt = maintTexts[curLang] || maintTexts.uz;
 
   document.body.innerHTML = `
     <div style="min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px 18px; text-align: center; background: radial-gradient(circle at top, #0f172a 0%, #030712 100%); color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
@@ -88,27 +88,27 @@ function renderMaintenanceScreen() {
         </div>
         
         <div style="display: inline-block; padding: 4px 12px; border-radius: 12px; background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.3); color: #fb7185; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 12px;">
-          ${t.badge}
+          ${mt.badge}
         </div>
 
-        <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px; color: #fff;">${t.title}</h2>
-        <p style="font-size: 13.5px; color: #94a3b8; line-height: 1.5; margin-bottom: 18px;">${t.sub}</p>
+        <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px; color: #fff;">${mt.title}</h2>
+        <p style="font-size: 13.5px; color: #94a3b8; line-height: 1.5; margin-bottom: 18px;">${mt.sub}</p>
 
         <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 14px; text-align: left; margin-bottom: 20px;">
-          <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px;">${t.desc}</div>
-          <div style="font-size: 12px; color: #38bdf8; margin-bottom: 5px; font-weight: 600;">${t.feature1}</div>
-          <div style="font-size: 12px; color: #38bdf8; margin-bottom: 5px; font-weight: 600;">${t.feature2}</div>
-          <div style="font-size: 12px; color: #38bdf8; font-weight: 600;">${t.feature3}</div>
+          <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px;">${mt.desc}</div>
+          <div style="font-size: 12px; color: #38bdf8; margin-bottom: 5px; font-weight: 600;">${mt.feature1}</div>
+          <div style="font-size: 12px; color: #38bdf8; margin-bottom: 5px; font-weight: 600;">${mt.feature2}</div>
+          <div style="font-size: 12px; color: #38bdf8; font-weight: 600;">${mt.feature3}</div>
         </div>
 
-        <p style="font-size: 11.5px; color: #64748b; margin-bottom: 20px;">${t.note}</p>
+        <p style="font-size: 11.5px; color: #64748b; margin-bottom: 20px;">${mt.note}</p>
 
         <div style="display: flex; gap: 10px;">
           <button onclick="location.reload()" style="flex: 1; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; font-weight: 700; font-size: 13.5px; border: none; cursor: pointer;">
-            ${t.btnRetry}
+            ${mt.btnRetry}
           </button>
           <button onclick="if(window.Telegram&&Telegram.WebApp)Telegram.WebApp.close();else location.href='https://t.me/uwedhelpdesk_bot';" style="padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer;">
-            ${t.btnBot}
+            ${mt.btnBot}
           </button>
         </div>
       </div>
@@ -127,286 +127,235 @@ window.setMaintLang = function(l) {
 };
 
 window.quickToggleMaintFromMiniApp = async function() {
-  if (!confirm("Haqiqatan ham bot va Mini Appni barcha talabalar uchun ochmoqchimisiz?")) return;
+  if (!confirm(T().maintOpenConfirm)) return;
   try {
-    const res = await fetch("/api/telemetry", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Tg-Init-Data": tg && tg.initData ? tg.initData : "",
-      },
-      body: JSON.stringify({
-        action: "admin_toggle_maintenance",
-        enabled: false,
-        initData: tg && tg.initData ? tg.initData : "",
-      }),
-    }).then((r) => r.json());
-    if (res && res.success) {
-      alert("✅ Bot va Mini App barcha talabalar uchun ochildi!");
-      location.reload();
-    }
+    const res = await api("/api/telemetry", { body: { action: "admin_toggle_maintenance", enabled: false } });
+    if (!res.success) throw new ApiError("server");
+    showToast(T().maintOpened);
+    setTimeout(() => location.reload(), 900);
   } catch (e) {
-    alert("Xatolik yuz berdi: " + e.message);
+    showToast(`⚠️ ${apiErrorText(e)}`);
   }
 };
 
-function syncLocalMoodleToServer(parsed) {
-  if (!parsed || !parsed.token) return;
-  const u = getCurrentUser();
-  const moodlePayload = {
-    token: parsed.token,
-    username: (parsed.me && parsed.me.username) || "",
-    fullname: (parsed.me && parsed.me.fullname) || "",
-    userid: (parsed.me && parsed.me.userid) || null,
-    verified: true,
-    courses: parsed.courses || [],
-    deadlines: parsed.deadlines || [],
-    grades: parsed.grades || [],
-  };
-  fetch("/api/telemetry?action=sync_moodle", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-    },
-    body: JSON.stringify({
-      user: u,
-      initData: tg && tg.initData ? tg.initData : "",
-      moodle: moodlePayload,
-    }),
-  }).catch(() => {});
-}
-
-async function loadPublicCampusState(keepGateOpen = false) {
+function readJson(key, fallback = null) {
   try {
-    const u = getCurrentUser();
-    const res = await fetch(`/api/telemetry?action=public_state&uid=${encodeURIComponent(u.id)}`, {
-      headers: tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {},
-    });
-    const data = await res.json();
-    if (data.is_blocked) {
-      STATE.isBlocked = true;
-      document.body.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:24px;text-align:center;background:#0b1120;color:#fb7185;font-weight:800;font-size:17px;gap:10px;"><div style="font-size:44px;">🚫</div><div>Доступ ограничен администратором UWED Helpdesk</div><div style="font-size:12px;color:#94a3b8;font-weight:500;">Access Restricted</div></div>`;
-      return;
-    }
-    if (data.success) {
-      STATE.isAdmin = Boolean(
-        data.is_admin ||
-          String(u.id) === "6906730753" ||
-          String(u.username || "").toLowerCase() === "bxdxbxy"
-      );
-
-      // STRICT RESTRICTION: Block regular students from using Mini App if maintenance mode is ON!
-      if (data.maintenance_mode && !STATE.isAdmin) {
-        STATE.isMaintenanceBlocked = true;
-        renderMaintenanceScreen();
-        return;
-      }
-
-      if (data.maintenance_mode && STATE.isAdmin) {
-        const adminBanner = document.getElementById("adminMaintBanner");
-        if (adminBanner) adminBanner.style.display = "flex";
-      }
-      const addEvBtn = document.getElementById("btnToggleAddEvent");
-      if (addEvBtn) addEvBtn.style.display = STATE.isAdmin ? "inline-flex" : "none";
-
-      if (
-        data.preferred_lang &&
-        I18N[data.preferred_lang] &&
-        !(new URLSearchParams(window.location.search).get("lang")) &&
-        STATE.lang !== data.preferred_lang
-      ) {
-        STATE.lang = data.preferred_lang;
-        localStorage.setItem("uwed_lang", data.preferred_lang);
-      }
-      STATE.roomReports = data.room_reports || {};
-      STATE.campusEvents = data.campus_events || [];
-      STATE.trackedChannels = Array.isArray(data.tracked_channels) && data.tracked_channels.length
-        ? data.tracked_channels
-        : ["uwed_official"];
-      STATE.attendingEvents = Array.isArray(data.attending_events) ? data.attending_events : [];
-      STATE.snapshotMeta = data.campus_snapshot_meta || null;
-      STATE.serverMoodle = data.my_moodle || { connected: false };
-      checkCampusWifiConnectivity();
-
-      // Auto-sync local Moodle connection to Bot backend if Bot doesn't have it yet!
-      try {
-        const localMdlRaw = localStorage.getItem("uwed_moodle_cache");
-        if (localMdlRaw) {
-          const parsedMdl = JSON.parse(localMdlRaw);
-          if (parsedMdl && parsedMdl.ok && parsedMdl.token && !STATE.serverMoodle.connected) {
-            syncLocalMoodleToServer(parsedMdl);
-            STATE.serverMoodle.connected = true;
-          }
-        }
-      } catch (_) {}
-
-      // Hydrate notification toggles & custom digest/lead times from server state
-      if (STATE.serverMoodle) {
-        const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
-        setChk("chkNotifyClasses", STATE.serverMoodle.notify_classes);
-        setChk("chkNotifyDeadlines", STATE.serverMoodle.notify_deadlines);
-        setChk("chkNotifyGrades", STATE.serverMoodle.notify_grades);
-        setChk("chkNotifyMorning", STATE.serverMoodle.morning_digest);
-        const dt = STATE.serverMoodle.morning_digest_time || localStorage.getItem("uwed_digest_time") || "07:45";
-        const lt = Number(STATE.serverMoodle.lead_time_mins) || Number(localStorage.getItem("uwed_lead_mins")) || 20;
-        STATE.digestTime = dt;
-        STATE.leadTimeMins = lt;
-        syncDigestTimeUI(dt, lt);
-      }
-
-      const bBadge = document.getElementById("bentoEventsBadge");
-      if (bBadge) bBadge.textContent = `${STATE.campusEvents.length} LIVE`;
-      if (data.my_subscription && !localStorage.getItem("uwed_pinned_profile")) {
-        localStorage.setItem(
-          "uwed_pinned_profile",
-          JSON.stringify({
-            kind: data.my_subscription.kind,
-            id: data.my_subscription.target_id,
-            title: data.my_subscription.title,
-          })
-        );
-        renderSavedProfileBanner();
-      }
-      if (!keepGateOpen) {
-        try { applyTranslations(); } catch (_) {}
-        try { renderHomeDashboard(); } catch (_) {}
-        try { renderRoomsTab(); } catch (_) {}
-        try { renderEventsTab(); } catch (_) {}
-      }
-    }
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
   } catch (_) {
-  } finally {
-    if (!keepGateOpen && !STATE.isBlocked) {
-      const gate = document.getElementById("uwedAccessGate");
-      if (gate) gate.remove();
-    }
+    return fallback;
   }
 }
 
-async function initApp() {
+function syncLocalMoodleToServer(parsed) {
+  if (!parsed || !parsed.token || !hasTelegramIdentity()) return;
+  apiQuiet("/api/telemetry?action=sync_moodle", {
+    moodle: {
+      token: parsed.token,
+      username: (parsed.me && parsed.me.username) || "",
+      fullname: (parsed.me && parsed.me.fullname) || "",
+      userid: (parsed.me && parsed.me.userid) || null,
+      verified: true,
+      courses: parsed.courses || [],
+      deadlines: parsed.deadlines || [],
+      grades: parsed.grades || [],
+    },
+  });
+}
+
+/** Rendering of one section must never stop the others. */
+function safely(name, fn) {
+  try {
+    return fn();
+  } catch (e) {
+    console.error(`${name} failed:`, e);
+    return undefined;
+  }
+}
+
+function openGate() {
+  if (STATE.isBlocked || STATE.isMaintenanceBlocked) return;
+  const gate = document.getElementById("uwedAccessGate");
+  if (gate) gate.remove();
+}
+
+function showBlockedScreen() {
+  STATE.isBlocked = true;
+  document.body.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:24px;text-align:center;background:#0b1120;color:#fb7185;font-weight:800;font-size:17px;gap:10px;"><div style="font-size:44px;">🚫</div><div>${T().blockedTitle}</div></div>`;
+}
+
+/** Notification switches and times come from the server: the bot can change them too. */
+function hydratePrefs(m) {
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+  setChk("chkNotifyClasses", m.notify_classes);
+  setChk("chkNotifyDeadlines", m.notify_deadlines);
+  setChk("chkNotifyGrades", m.notify_grades);
+  setChk("chkNotifyMorning", m.morning_digest);
+  STATE.digestTime = m.morning_digest_time || localStorage.getItem("uwed_digest_time") || "07:45";
+  STATE.leadTimeMins = Number(m.lead_time_mins) || Number(localStorage.getItem("uwed_lead_mins")) || 20;
+  syncDigestTimeUI(STATE.digestTime, STATE.leadTimeMins);
+}
+
+function applyPublicState(data) {
+  STATE.verified = Boolean(data.verified);
+  STATE.isAdmin = Boolean(data.is_admin); // the server decides; it checks every admin action again
+  if (data.is_blocked) return showBlockedScreen();
+  if (data.maintenance_mode && !STATE.isAdmin) {
+    STATE.isMaintenanceBlocked = true;
+    return renderMaintenanceScreen();
+  }
+  document.getElementById("adminMaintBanner").style.display = data.maintenance_mode ? "flex" : "none";
+  document.getElementById("btnToggleAddEvent").style.display = STATE.isAdmin ? "inline-flex" : "none";
+
+  if (data.preferred_lang && I18N[data.preferred_lang] && !new URLSearchParams(window.location.search).get("lang")) {
+    STATE.lang = data.preferred_lang;
+    localStorage.setItem("uwed_lang", data.preferred_lang);
+  }
+  STATE.roomReports = data.room_reports || {};
+  STATE.campusEvents = data.campus_events || [];
+  if (Array.isArray(data.tracked_channels) && data.tracked_channels.length) STATE.trackedChannels = data.tracked_channels;
+  // Without a signed identity the server knows no personal list; keep the local one.
+  STATE.attendingEvents = data.verified && Array.isArray(data.attending_events) ? data.attending_events : readJson("uwed_attending_events", []);
+  STATE.serverMoodle = data.my_moodle || { connected: false };
+
+  // Moodle was connected on this device before the bot learned about it. If the
+  // bot has seen it already, the user has disconnected it there: respect that.
+  const localMoodle = readJson("uwed_moodle_cache");
+  if (localMoodle && localMoodle.ok && localMoodle.token && data.verified && !STATE.serverMoodle.connected && !STATE.serverMoodle.updated_at) {
+    syncLocalMoodleToServer(localMoodle);
+    STATE.serverMoodle.connected = true;
+  }
+  hydratePrefs(STATE.serverMoodle);
+
+  document.getElementById("bentoEventsBadge").textContent = `${STATE.campusEvents.length} LIVE`;
+  const sub = data.my_subscription;
+  if (sub && !localStorage.getItem("uwed_pinned_profile")) {
+    localStorage.setItem("uwed_pinned_profile", JSON.stringify({ kind: sub.kind, id: sub.target_id, title: sub.title }));
+  }
+}
+
+/** Load reports, events and personal settings. False when the server gave no answer. */
+async function loadPublicCampusState() {
+  try {
+    const data = await api(`/api/telemetry?action=public_state&uid=${encodeURIComponent(getCurrentUser().id)}`, { timeout: 12000 });
+    if (!data.success) return false;
+    applyPublicState(data);
+    return true;
+  } catch (e) {
+    console.warn("public state unavailable:", e.code || e);
+    if (!STATE.attendingEvents.length) STATE.attendingEvents = readJson("uwed_attending_events", []);
+    return false;
+  }
+}
+
+function mapRoom(r) {
+  const name = r.name || r.room_name || "";
+  const number = r.number || r.room_number || "";
+  const type = r.type || r.room_type || "PRACTICE";
+  let floor = r.floor !== undefined && r.floor !== null ? Number(r.floor) : null;
+  if (floor === null && /^\d/.test(number)) floor = parseInt(number.charAt(0), 10);
+  const building = r.building || (name ? name.charAt(0).toUpperCase() : "A");
+  return { ...r, name, room_name: name, number, room_number: number, type, room_type: type, building, floor, capacity: r.capacity || 30 };
+}
+
+/** Rooms, teachers and the week's timetable; falls back to the file shipped with the app. */
+async function loadTimetable() {
+  const [baseRes, evRes, campusRes] = await Promise.all([
+    apiJson("/api/uwed?action=snapshot&light=1"),
+    apiJson("/api/uwed?action=snapshot&only=events"),
+    apiJson("/campus_data.json"),
+  ]);
+  const hasRooms = (s) => Boolean(s && Array.isArray(s.rooms) && s.rooms.length);
+  const hasEvents = (s) => Boolean(s && s.events && (Object.keys(s.events).length || s.no_classes));
+  const fallback = hasRooms(baseRes) && hasEvents(evRes) ? null : await apiJson("/snapshot.json");
+  const base = hasRooms(baseRes) ? baseRes : fallback || {};
+  const events = hasEvents(evRes) ? evRes : fallback || {};
+
+  if (base.slots && base.slots.length) STATE.slots = base.slots;
+  STATE.rooms = (base.rooms || []).map(mapRoom);
+  STATE.teachers = base.teachers || [];
+  STATE.campusData = campusRes || STATE.campusData || {};
+  STATE.eventsByRoom = events.events || {};
+  STATE.eventsLoaded = Boolean(events.events);
+  STATE.snapshotInfo = { updatedAt: events.updated_at || null, monday: events.week_monday || null, noClasses: Boolean(events.no_classes) };
+}
+
+const TAB_NAMES = ["home", "rooms", "events", "exams", "teachers", "students", "overlap", "map", "feedback", "moodle", "gpa", "opps", "docs", "lf", "profile"];
+
+async function initApp({ keepTab = false } = {}) {
   const urlParams = new URLSearchParams(window.location.search);
   const qLang = urlParams.get("lang");
-  if (qLang && I18N[qLang]) {
+  if (qLang && I18N[qLang] && !keepTab) {
     STATE.lang = qLang;
     localStorage.setItem("uwed_lang", qLang);
   }
-
-  // Apply user's saved/URL language IMMEDIATELY while opaque gate is still covering UI (zero Uzbek flash!)
-  try { applyTranslations(); } catch (_) {}
+  // Apply the language while the loading screen still covers the page.
+  safely("translations", applyTranslations);
 
   const u = getCurrentUser();
-  const fbEl = document.getElementById("fbContactInput");
-  if (u.username && fbEl && !fbEl.value) fbEl.value = `@${u.username}`;
-  const lfEl = document.getElementById("lfContactInput");
-  if (u.username && lfEl && !lfEl.value) lfEl.value = `@${u.username}`;
+  for (const id of ["fbContactInput", "lfContactInput"]) {
+    const el = document.getElementById(id);
+    if (u.username && el && !el.value) el.value = `@${u.username}`;
+  }
   const evDateEl = document.getElementById("evDateInput");
   if (evDateEl) evDateEl.value = getTashkentNow().toISOString().slice(0, 10);
 
-  // Safety timer: never keep access gate stuck longer than 3.5s even on slow mobile networks
-  const gateTimer = setTimeout(() => {
-    if (!STATE.isBlocked && !STATE.isMaintenanceBlocked) {
-      const gate = document.getElementById("uwedAccessGate");
-      if (gate) gate.remove();
-    }
-  }, 3500);
-
-  // 0) STRICT ACCESS GATE FIRST: check blocklist, maintenance & preferred_lang
-  await loadPublicCampusState(true);
-  if (STATE.isBlocked || STATE.isMaintenanceBlocked) {
-    clearTimeout(gateTimer);
-    return;
-  }
-
-  // Re-apply translations now that server preferred_lang is known (still behind gate!)
-  try { applyTranslations(); } catch (_) {}
-
-  try {
-    const fetchJson = async (url, tries = 2) => {
-      for (let i = 0; i < tries; i++) {
-        try {
-          const r = await fetch(url, { cache: "no-store" });
-          if (r.ok) return await r.json();
-        } catch (_) {}
-        await new Promise((res) => setTimeout(res, 350));
-      }
-      return null;
-    };
-    const mapRoom = (r) => {
-      const name = r.name || r.room_name || "";
-      const number = r.number || r.room_number || "";
-      const type = r.type || r.room_type || "PRACTICE";
-      let fl = r.floor !== undefined && r.floor !== null ? Number(r.floor) : null;
-      if (fl === null && number && /^\d/.test(number)) {
-        fl = parseInt(number.charAt(0), 10);
-      }
-      const building = r.building || (name ? name.charAt(0).toUpperCase() : "A");
-      return {
-        ...r, name, room_name: name, number, room_number: number,
-        type, room_type: type, building, floor: fl, capacity: r.capacity || 30,
-      };
-    };
-
-    // Load base rooms + events + campusData IN PARALLEL so free count is accurate on the VERY FIRST paint (never flashes 129!)
-    const [baseRes, evRes, campusRes] = await Promise.all([
-      fetchJson("/api/uwed?action=snapshot&light=1"),
-      fetchJson("/api/uwed?action=snapshot&only=events"),
-      fetchJson("/campus_data.json"),
-    ]);
-
-    let base = baseRes;
-    if (!base || !Array.isArray(base.rooms) || !base.rooms.length) {
-      base = (await fetchJson("/snapshot.json")) || {};
-    }
-    if (base.slots && base.slots.length) STATE.slots = base.slots;
-    STATE.rooms = (base.rooms || []).map(mapRoom);
-    STATE.teachers = base.teachers || [];
-    STATE.campusData = campusRes || {};
-    if (evRes && evRes.events && Object.keys(evRes.events).length) {
-      STATE.eventsByRoom = evRes.events;
-      STATE.eventsLoaded = true;
-    } else if (base.events && typeof base.events === "object" && Object.keys(base.events).length) {
-      STATE.eventsByRoom = base.events;
-      STATE.eventsLoaded = true;
-    } else {
-      // Fallback to static snapshot.json events if live events endpoint failed
-      const staticSnap = await fetchJson("/snapshot.json", 1);
-      if (staticSnap && staticSnap.events) {
-        STATE.eventsByRoom = staticSnap.events;
-        STATE.eventsLoaded = true;
-      }
-    }
-  } catch (e) {
-    console.error("Data load error:", e);
-  }
+  // On a slow network show the interface with loading placeholders instead of a spinner.
+  const gateTimer = setTimeout(openGate, 3500);
+  const [online] = await Promise.all([
+    loadPublicCampusState(),
+    loadTimetable().catch((e) => console.error("timetable load failed:", e)),
+  ]);
+  clearTimeout(gateTimer);
+  if (STATE.isBlocked || STATE.isMaintenanceBlocked) return;
 
   const cur = detectCurrentSlotAndDay();
   STATE.day = cur.day;
   STATE.slot = cur.slot;
-  try { applyTranslations(); } catch (e) { console.error("applyTranslations error:", e); }
-  try { renderHomeDashboard(); } catch (_) {}
-  try { renderRoomsTab(); } catch (_) {}
-  try { renderEventsTab(); } catch (_) {}
-
-  clearTimeout(gateTimer);
-  if (!STATE.isBlocked && !STATE.isMaintenanceBlocked) {
-    const gate = document.getElementById("uwedAccessGate");
-    if (gate) gate.remove();
-  } else {
-    return;
-  }
+  STATE.serverReachable = online;
+  safely("translations", applyTranslations); // renders every visible section
+  renderStatusNotice();
+  openGate();
 
   trackEvent("open_app", STATE.lang);
-  // Overlay this week's exams / special sessions onto the room grid in the
-  // background so free-room counts never mark an exam room as free.
-  overlaySpecialsIntoRooms().catch(() => {});
-  // Background sync of pinned student schedule so Bot class reminders always have exact classes
-  if (localStorage.getItem("uwed_pinned_profile")) {
-    loadPinnedScheduleEvents().catch(() => {});
-  }
+  // This week's exams and special sessions, so that an exam room is never shown as free.
+  overlaySpecialsIntoRooms().catch((e) => console.warn("specials unavailable:", e));
+  if (localStorage.getItem("uwed_pinned_profile")) loadPinnedScheduleEvents().then(renderHomeDashboard);
 
   const qTab = urlParams.get("tab");
-  if (qTab && ["rooms", "events", "exams", "teachers", "students", "overlap", "feedback", "map", "moodle", "gpa", "opps", "docs", "lf", "profile"].includes(qTab)) {
-    switchTab(qTab);
+  if (!keepTab && TAB_NAMES.includes(qTab)) switchTab(qTab);
+}
+
+/** One line under the header: offline, old data, holidays or nothing. */
+function renderStatusNotice() {
+  const el = document.getElementById("statusNotice");
+  if (!el) return;
+  const t = T();
+  const info = STATE.snapshotInfo || {};
+  const updated = Number(info.updatedAt) || 0; // epoch milliseconds
+  const when = updated ? new Date(updated + 5 * 3600000).toISOString().slice(5, 16).replace(/(\d+)-(\d+)T/, "$2.$1 ") : "";
+  let text = "";
+  if (navigator.onLine === false || STATE.serverReachable === false) text = t.noticeOffline(when);
+  else if (info.noClasses) text = t.noticeNoClasses;
+  else if (updated && Date.now() - updated > 48 * 3600000) text = t.noticeOldData(when);
+  el.textContent = text;
+  el.style.display = text ? "block" : "none";
+}
+window.addEventListener("offline", renderStatusNotice);
+window.addEventListener("online", () => {
+  loadPublicCampusState().then((ok) => {
+    STATE.serverReachable = ok;
+    renderStatusNotice();
+  });
+});
+
+/** Admin: collect the timetable from the university site right now. */
+async function requestCampusSyncFromMiniApp() {
+  showToast(T().syncStarted);
+  try {
+    const res = await api("/api/telemetry?action=cron_refresh&force=1", { body: {}, timeout: 60000 });
+    const job = (res.jobs || {}).snapshot || {};
+    showToast(job.error ? `⚠️ ${job.error}` : T().syncDone);
+  } catch (e) {
+    showToast(`⚠️ ${apiErrorText(e)}`);
   }
 }

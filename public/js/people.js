@@ -14,8 +14,7 @@ function onTeacherSearchInput() {
 
 async function fetchTeachersLive(q) {
   try {
-    const res = await fetch(`/api/uwed?action=search_teachers&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
-    const data = await res.json();
+    const data = await api(`/api/uwed?action=search_teachers&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
     if (Array.isArray(data.data) && data.data.length) {
       const existingIds = new Set(STATE.teachers.map((t) => t.id));
       for (const t of data.data) {
@@ -58,14 +57,14 @@ function renderTeachersList(query = "") {
     .map((item) => {
       const loc = findTeacherCurrentLocation(item.id);
       const subHtml = loc
-        ? `<div class="list-sub now-active">${t.teacherNow(loc.slot, loc.room, loc.title)}</div>`
+        ? `<div class="list-sub now-active">${esc(t.teacherNow(loc.slot, loc.room, loc.title))}</div>`
         : `<div class="list-sub">${t.teacherTap}</div>`;
       const dispName = toNewUz(item.full_name || "");
-      const safeName = dispName.replace(/'/g, "\\'");
+      const safeName = dispName;
       return `
-        <div class="list-item" onclick="openPersonModal('TEACHER', '${item.id}', '${safeName}')">
+        <div class="list-item" onclick="openPersonModal('TEACHER', ${jsArg(item.id)}, ${jsArg(safeName)})">
           <div class="list-main">
-            <div class="list-title">👨‍🏫 ${dispName}</div>
+            <div class="list-title">👨‍🏫 ${esc(dispName)}</div>
             ${subHtml}
           </div>
           <span style="color:var(--text-muted); font-size:18px;">›</span>
@@ -114,18 +113,17 @@ async function searchStudentsAndStreams(q) {
   let html = "";
 
   try {
-    const res = await fetch(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
-    const data = await res.json();
+    const data = await api(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
     const students = Array.isArray(data.data) ? data.data : [];
     for (const s of students.slice(0, 25)) {
       const resolved = resolveStudentDisplayName(s);
-      const safeName = resolved.name.replace(/'/g, "\\'");
+      const safeName = resolved.name;
       const subTxt = resolved.sub || t.studentSub;
       html += `
-        <div class="list-item" onclick="openPersonModal('STUDENT', '${s.id}', '${t.studentItem}: ${safeName}')">
+        <div class="list-item" onclick="openPersonModal('STUDENT', ${jsArg(s.id)}, ${jsArg(`${t.studentItem}: ${safeName}`)})">
           <div class="list-main">
-            <div class="list-title">🎓 ${resolved.name}</div>
-            <div class="list-sub">${subTxt}</div>
+            <div class="list-title">🎓 ${esc(resolved.name)}</div>
+            <div class="list-sub">${esc(subTxt)}</div>
           </div>
           <span style="color:var(--text-muted); font-size:18px;">›</span>
         </div>
@@ -169,17 +167,17 @@ async function searchStudentsAndStreams(q) {
   }
 
   for (const st of matchedStreams.values()) {
-    const safeCode = (st.code || "").replace(/'/g, "\\'");
+    const code = String(st.code || "");
     const clickCall = st.is_group
-      ? `openPersonModal('STUDENT', 'grp:${safeCode}', 'Guruh: ${safeCode}')`
-      : `openStreamModal('${safeCode}')`;
+      ? `openPersonModal('STUDENT', ${jsArg(`grp:${code}`)}, ${jsArg(`Guruh: ${code}`)})`
+      : `openStreamModal(${jsArg(code)})`;
     const icon = st.is_group ? "👥" : "📚";
-    const label = st.is_group ? `Guruh / Группа: <b>${st.code}</b>` : `${t.streamItem}: ${st.code} — ${toNewUz(st.title)}`;
+    const label = st.is_group ? `Guruh / Группа: <b>${esc(st.code)}</b>` : esc(`${t.streamItem}: ${st.code} — ${toNewUz(st.title)}`);
     html += `
       <div class="list-item" onclick="${clickCall}">
         <div class="list-main">
           <div class="list-title">${icon} ${label}</div>
-          <div class="list-sub">${[toNewUz(st.spec), toNewUz(st.instr)].filter(Boolean).join(" · ")}</div>
+          <div class="list-sub">${esc([toNewUz(st.spec), toNewUz(st.instr)].filter(Boolean).join(" · "))}</div>
         </div>
         <span style="color:var(--text-muted); font-size:18px;">›</span>
       </div>

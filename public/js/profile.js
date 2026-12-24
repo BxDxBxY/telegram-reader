@@ -153,10 +153,10 @@ function renderProfileTab() {
           (ev) => `
           <div class="panel" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:13.5px; font-weight:800; color:var(--text);">${toNewUz(ev.title)}</div>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">📅 ${ev.date || ""} · ⏰ ${ev.time || ""} · 📍 ${toNewUz(ev.location || "UWED")}</div>
+              <div style="font-size:13.5px; font-weight:800; color:var(--text);">${esc(toNewUz(ev.title))}</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">📅 ${esc(ev.date || "")} · ⏰ ${esc(ev.time || "")} · 📍 ${esc(toNewUz(ev.location || "UWED"))}</div>
             </div>
-            <button class="btn-sm" style="background:rgba(244,63,94,0.18); border-color:rgba(244,63,94,0.35); color:#fb7185;" onclick="toggleEventAttendance('${ev.id}')">✕</button>
+            <button class="btn-sm" style="background:rgba(244,63,94,0.18); border-color:rgba(244,63,94,0.35); color:#fb7185;" onclick="toggleEventAttendance(${jsArg(ev.id)})">✕</button>
           </div>`
         )
         .join("");
@@ -251,14 +251,14 @@ async function renderProfileCalendar() {
     const instr = toNewUz(ev.instructor || ev.i || "");
     const _k = classKind(ev);
     const _topic = (ev.lesson_name || ev.ln) && (ev.lesson_name || ev.ln) !== (ev.title || ev.t)
-      ? `<div class="slot-topic">📖 ${toNewUz(ev.lesson_name || ev.ln)}</div>` : "";
+      ? `<div class="slot-topic">📖 ${esc(toNewUz(ev.lesson_name || ev.ln))}</div>` : "";
     blocks.push(`
-      <div class="slot-row busy ${_k.cls}" onclick="openProfCalClass('${key}')" style="margin-bottom:6px;">
+      <div class="slot-row busy ${esc(_k.cls)}" onclick="openProfCalClass(${jsArg(key)})" style="margin-bottom:6px;">
         <div class="slot-time">${t.pairLabel(sid)}<span>${slotObj.start_time}–${slotObj.end_time}</span></div>
         <div class="slot-info">
-          <div class="slot-subj">${_k.isExam ? "📝" : "📚"} ${toNewUz(ev.title || ev.t || ev.lesson_name || "—")}</div>
+          <div class="slot-subj">${_k.isExam ? "📝" : "📚"} ${esc(toNewUz(ev.title || ev.t || ev.lesson_name || "—"))}</div>
           ${kindBadges(ev)}
-          <div class="slot-meta">🚪 ${rm}${instr ? ` · ${instr}` : ""}</div>
+          <div class="slot-meta">🚪 ${esc(rm)}${esc(instr ? ` · ${instr}` : "")}</div>
           ${_topic}
         </div>
       </div>`);
@@ -270,10 +270,10 @@ async function renderProfileCalendar() {
   for (const cev of dayEvs) {
     blocks.push(`
       <div class="slot-row free" style="border-left:4px solid #38bdf8; background:rgba(56,189,248,0.08); margin-bottom:6px;">
-        <div class="slot-time" style="color:#38bdf8;">🔔 EVENT<span>${cev.time || "14:00"}</span></div>
+        <div class="slot-time" style="color:#38bdf8;">🔔 EVENT<span>${esc(cev.time || "14:00")}</span></div>
         <div class="slot-info">
-          <div class="slot-subj" style="color:#38bdf8;">📌 ${toNewUz(cev.title)}</div>
-          <div class="slot-meta">📍 ${toNewUz(cev.location || "UWED")} · 📡 ${cev.channel_name || "@uwed_official"}</div>
+          <div class="slot-subj" style="color:#38bdf8;">📌 ${esc(toNewUz(cev.title))}</div>
+          <div class="slot-meta">📍 ${esc(toNewUz(cev.location || "UWED"))} · 📡 ${esc(cev.channel_name || "@uwed_official")}</div>
         </div>
       </div>`);
   }
@@ -289,8 +289,8 @@ async function renderProfileCalendar() {
           <div class="slot-row" style="border-left:4px solid #f59e0b; background:rgba(245,158,11,0.1); margin-bottom:6px;">
             <div class="slot-time" style="color:#fbbf24;">⏳ MOODLE<span>${dlHm}</span></div>
             <div class="slot-info">
-              <div class="slot-subj" style="color:#fbbf24;">📝 ${dl.name || "Задание"}</div>
-              <div class="slot-meta">📚 ${dl.course || "Moodle"}</div>
+              <div class="slot-subj" style="color:#fbbf24;">📝 ${esc(dl.name || "Задание")}</div>
+              <div class="slot-meta">📚 ${esc(dl.course || "Moodle")}</div>
             </div>
           </div>`);
       }
@@ -302,10 +302,10 @@ async function renderProfileCalendar() {
     if (!ex || normalizeDateStr(ex.date) !== selIso) continue;
     blocks.push(`
       <div class="slot-row" style="border-left:4px solid #fb7185; background:rgba(244,63,94,0.12); margin-bottom:6px;">
-        <div class="slot-time" style="color:#fb7185;">📝 EXAM<span>${ex.time || "09:00"}</span></div>
+        <div class="slot-time" style="color:#fb7185;">📝 EXAM<span>${esc(ex.time || "09:00")}</span></div>
         <div class="slot-info">
-          <div class="slot-subj" style="color:#fda4af;">🏛 ${toNewUz(ex.subject || "Экзамен")}</div>
-          <div class="slot-meta">${[ex.type || ex.exam_type, ex.room || ex.auditorium ? `🚪 ${ex.room || ex.auditorium}` : "", ex.teacher].filter(Boolean).join(" · ")}</div>
+          <div class="slot-subj" style="color:#fda4af;">🏛 ${esc(toNewUz(ex.subject || "Экзамен"))}</div>
+          <div class="slot-meta">${esc([ex.type || ex.exam_type, ex.room || ex.auditorium ? `🚪 ${ex.room || ex.auditorium}` : "", ex.teacher].filter(Boolean).join(" · "))}</div>
         </div>
       </div>`);
   }
@@ -314,7 +314,7 @@ async function renderProfileCalendar() {
     if (!rawPin) {
       out.innerHTML = `<div class="empty-msg" style="padding:14px;">${isRu ? "Закрепите своё расписание, чтобы видеть пары в календаре." : "Kalendarda darslarni kõriş uçun jadvaliꞑizni biriktiring."}<div style="margin-top:8px;"><button class="btn-sm" onclick="switchTab('students')">📌 ${isRu ? "Выбрать группу / студента" : "Guruh / talabani tanlaş"}</button></div></div>`;
     } else {
-      out.innerHTML = `<div class="empty-msg" style="padding:14px;">🎉 ${isRu ? `На ${selIso} пар, дедлайнов и событий нет!` : `${selIso} kuni dars va tadbirlar yõq!`}</div>`;
+      out.innerHTML = `<div class="empty-msg" style="padding:14px;">🎉 ${esc(isRu ? `На ${selIso} пар, дедлайнов и событий нет!` : `${selIso} kuni dars va tadbirlar yõq!`)}</div>`;
     }
   } else {
     out.innerHTML = blocks.join("");
@@ -333,57 +333,30 @@ async function exportPinnedProfileIcs(period) {
   if (!Array.isArray(STATE.pinnedScheduleEvents) || !STATE.pinnedScheduleEvents.length) {
     await loadPinnedScheduleEvents();
   }
-  const res = await fetch("/api/telemetry", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-    },
-    body: JSON.stringify({
-      action: "send_schedule_to_bot",
-      user: getCurrentUser(),
-      initData: tg && tg.initData ? tg.initData : "",
-      period,
-      title: p.title || "UWED Schedule",
-      date: STATE.profCalDate || getTashkentNow().toISOString().slice(0, 10),
-      events: STATE.pinnedScheduleEvents || [],
-      lang: STATE.lang,
-    }),
-  }).then((r) => r.json()).catch(() => null);
-  if (res && res.success) {
-    showToast(res.empty ? "На выбранный период занятий не найдено." : "✅ Файл .ics отправлен в Telegram бот!");
-  }
+  showToast(await exportToBot({
+    period,
+    title: p.title || "UWED Schedule",
+    date: STATE.profCalDate || getTashkentNow().toISOString().slice(0, 10),
+    events: STATE.pinnedScheduleEvents || [],
+  }));
 }
 
 async function testMyAlertsNow(btnEl) {
+  if (!hasTelegramIdentity()) return showToast(T().needTelegram);
   haptic("medium");
-  const orig = btnEl ? btnEl.textContent : "";
-  if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ Отправляем тест в бот..."; }
+  const orig = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = "⏳…";
   try {
-    if (localStorage.getItem("uwed_pinned_profile")) {
-      await loadPinnedScheduleEvents();
-    }
-    const res = await fetch("/api/telemetry?action=test_my_alerts", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-      },
-      body: JSON.stringify({
-        action: "test_my_alerts",
-        user: getCurrentUser(),
-        initData: tg && tg.initData ? tg.initData : "",
-      }),
-    }).then((r) => r.json());
-    if (res && res.success) {
-      showToast("✅ Тест отправлен! Проверьте чат с @uwedhelpdesk_bot");
-    } else {
-      showToast("⚠️ Откройте Mini App внутри Telegram бота @uwedhelpdesk_bot");
-    }
-  } catch (_) {
-    showToast("❌ Ошибка сети");
+    if (localStorage.getItem("uwed_pinned_profile")) await loadPinnedScheduleEvents();
+    const res = await api("/api/telemetry?action=test_my_alerts", { body: {} });
+    showToast(res.success ? T().testSent : T().botCantWrite);
+  } catch (e) {
+    showToast(`⚠️ ${apiErrorText(e)}`);
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = orig;
   }
-  if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
 }
 
 function switchProfileSubTab(tab) {

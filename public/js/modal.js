@@ -51,11 +51,11 @@ function renderModalContent() {
           _modalSlotCache[sk] = { ev, slot: s, roomName: ctx.room ? ctx.room.name : "" };
           const meta = [ev.grp ? `👥 ${ev.grp}` : "", toNewUz(ev.i)].filter(Boolean).join(" · ");
           dayCards.push(`
-            <div class="slot-row busy" onclick="openClassDetailBySlot('${sk}')" style="margin-bottom:5px;">
+            <div class="slot-row busy" onclick="openClassDetailBySlot(${jsArg(sk)})" style="margin-bottom:5px;">
               <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
               <div class="slot-info">
-                <div class="slot-subj">${toNewUz(ev.t || "—")}</div>
-                ${meta ? `<div class="slot-meta">${meta}</div>` : ""}
+                <div class="slot-subj">${esc(toNewUz(ev.t || "—"))}</div>
+                ${meta ? `<div class="slot-meta">${esc(meta)}</div>` : ""}
               </div>
             </div>`);
         }
@@ -75,11 +75,11 @@ function renderModalContent() {
           const rm = ev.room_number || ev.r || "—";
           const meta = [`🚪 ${rm}`, toNewUz(ev.instructor || ev.i), ev.groups ? `👥 ${ev.groups}` : ""].filter(Boolean).join(" · ");
           dayCards.push(`
-            <div class="slot-row busy" onclick="openClassDetailBySlot('${sk}')" style="margin-bottom:5px;">
+            <div class="slot-row busy" onclick="openClassDetailBySlot(${jsArg(sk)})" style="margin-bottom:5px;">
               <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
               <div class="slot-info">
-                <div class="slot-subj">${toNewUz(ev.title || ev.t || ev.lesson_name || "—")}</div>
-                <div class="slot-meta">${meta}</div>
+                <div class="slot-subj">${esc(toNewUz(ev.title || ev.t || ev.lesson_name || "—"))}</div>
+                <div class="slot-meta">${esc(meta)}</div>
               </div>
             </div>`);
         }
@@ -88,8 +88,8 @@ function renderModalContent() {
       daySections.push(`
         <div style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-radius:9px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); margin-bottom:6px;">
-            <span style="font-size:12.5px; font-weight:800; color:#38bdf8;">📅 ${dayTitle}</span>
-            <span style="font-size:11px; font-weight:700; color:var(--text-sec);">${dayCards.length ? `${dayCards.length} ${isRu ? "пар" : "dars"}` : (isRu ? "Свободно" : "Bõş")}</span>
+            <span style="font-size:12.5px; font-weight:800; color:#38bdf8;">📅 ${esc(dayTitle)}</span>
+            <span style="font-size:11px; font-weight:700; color:var(--text-sec);">${esc(dayCards.length ? `${dayCards.length} ${isRu ? "пар" : "dars"}` : (isRu ? "Свободно" : "Bõş"))}</span>
           </div>
           ${dayCards.length ? dayCards.join("") : `<div style="font-size:11.5px; color:var(--text-muted); padding:4px 10px;">🟢 ${isRu ? "Пар нет" : "Darslar yõq"}</div>`}
         </div>`);
@@ -108,10 +108,11 @@ function renderModalContent() {
       <div class="crowd-box">
         <div style="font-size:11.5px; font-weight:700; color:var(--text-sec);">${t.crowdHdr}</div>
         <div class="crowd-btns">
-          <button class="crowd-btn ${curStat === "open" ? "active-open" : ""}" onclick="reportRoomCrowdStatus('${rName}', 'open')">${t.crowdOpen}</button>
-          <button class="crowd-btn ${curStat === "busy_students" ? "active-busy" : ""}" onclick="reportRoomCrowdStatus('${rName}', 'busy_students')">${t.crowdBusy}</button>
-          <button class="crowd-btn ${curStat === "locked" ? "active-locked" : ""}" onclick="reportRoomCrowdStatus('${rName}', 'locked')">${t.crowdLocked}</button>
+          <button class="crowd-btn ${curStat === "open" ? "active-open" : ""}" onclick="reportRoomCrowdStatus(${jsArg(rName)}, 'open')">${t.crowdOpen}</button>
+          <button class="crowd-btn ${curStat === "busy_students" ? "active-busy" : ""}" onclick="reportRoomCrowdStatus(${jsArg(rName)}, 'busy_students')">${t.crowdBusy}</button>
+          <button class="crowd-btn ${curStat === "locked" ? "active-locked" : ""}" onclick="reportRoomCrowdStatus(${jsArg(rName)}, 'locked')">${t.crowdLocked}</button>
         </div>
+        ${formatCrowdTagHtml(rName, true)}
       </div>
     `;
 
@@ -126,15 +127,15 @@ function renderModalContent() {
           _modalSlotCache[sk] = { ev, slot: s, roomName: rName };
           const _k = classKind(ev);
           const meta = [ev.c, ev.grp ? `👥 ${ev.grp}` : "", toNewUz(ev.sp), toNewUz(ev.i)].filter(Boolean).join(" · ");
-          const topic = ev.ln && ev.ln !== ev.t ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${toNewUz(ev.ln)}</div>` : "";
+          const topic = ev.ln && ev.ln !== ev.t ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${esc(toNewUz(ev.ln))}</div>` : "";
           return `
-            <div class="slot-row busy ${_k.cls}" onclick="openClassDetailBySlot('${sk}')">
+            <div class="slot-row busy ${esc(_k.cls)}" onclick="openClassDetailBySlot(${jsArg(sk)})">
               <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
               <div class="slot-info">
-                <div class="slot-subj">${toNewUz(ev.t || "—")}</div>
+                <div class="slot-subj">${esc(toNewUz(ev.t || "—"))}</div>
                 ${kindBadges(ev)}
                 ${topic}
-                <div class="slot-meta">${meta}</div>
+                <div class="slot-meta">${esc(meta)}</div>
                 <div class="slot-tap-hint">ℹ️ ${tapHintTxt}</div>
               </div>
             </div>
@@ -186,7 +187,7 @@ function renderModalContent() {
         const rm = ev.room_number || "?";
         const midtermBadge = " " + kindBadges(ev);
         const meta = [`🚪 ${rm}`, toNewUz(ev.instructor), ev.code, ev.groups ? `👥 ${ev.groups}` : "", toNewUz(ev.speciality_names)].filter(Boolean).join(" · ");
-        const topic = ev.lesson_name && ev.lesson_name !== ev.title ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${toNewUz(ev.lesson_name)}</div>` : "";
+        const topic = ev.lesson_name && ev.lesson_name !== ev.title ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${esc(toNewUz(ev.lesson_name))}</div>` : "";
         return `
           <div class="slot-row conflict">
             <div class="slot-time" style="color:#fb7185;">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
@@ -195,15 +196,15 @@ function renderModalContent() {
                 <span class="badge" style="background:#f43f5e; color:#fff; font-size:10px; font-weight:800; letter-spacing:0.3px;">⚠️ ${t.evClashBadge || "TO'QNASHUV"}</span>
                 <span style="font-size:11px; color:#fb7185; font-weight:700;">${t.evClashNotice || "Dars va Tadbir bir vaqtda!"}</span>
               </div>
-              <div class="slot-subj" style="color:var(--text); font-weight:800;">📚 ${toNewUz(ev.title || ev.lesson_name || "—")}${midtermBadge}</div>
+              <div class="slot-subj" style="color:var(--text); font-weight:800;">📚 ${esc(toNewUz(ev.title || ev.lesson_name || "—"))}${midtermBadge}</div>
               ${topic}
-              <div class="slot-meta">${meta}</div>
+              <div class="slot-meta">${esc(meta)}</div>
               <div style="margin-top:7px; padding:7px 10px; border-radius:8px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.32);">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:11.5px; font-weight:800; color:#38bdf8;">🔔 ${toNewUz(matchingEvent.title)}</span>
-                  <button class="btn-sm" style="padding:2px 7px; font-size:10.5px; background:rgba(244,63,94,0.2); color:#fb7185;" onclick="toggleEventAttendance('${matchingEvent.id}')">✕</button>
+                  <span style="font-size:11.5px; font-weight:800; color:#38bdf8;">🔔 ${esc(toNewUz(matchingEvent.title))}</span>
+                  <button class="btn-sm" style="padding:2px 7px; font-size:10.5px; background:rgba(244,63,94,0.2); color:#fb7185;" onclick="toggleEventAttendance(${jsArg(matchingEvent.id)})">✕</button>
                 </div>
-                <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">⏰ ${matchingEvent.time || ""} · 📍 ${toNewUz(matchingEvent.location || "UWED")} · 📡 ${matchingEvent.channel_name || "@uwed_official"}</div>
+                <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">⏰ ${esc(matchingEvent.time || "")} · 📍 ${esc(toNewUz(matchingEvent.location || "UWED"))} · 📡 ${esc(matchingEvent.channel_name || "@uwed_official")}</div>
               </div>
             </div>
           </div>
@@ -218,10 +219,10 @@ function renderModalContent() {
             <div class="slot-info">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
                 <span class="badge" style="background:rgba(56,189,248,0.22); color:#38bdf8; font-size:10px; font-weight:800;">🔔 ${t.evBookedBadge || "YOZILGAN TADBIR"}</span>
-                <button class="btn-sm" style="padding:2px 7px; font-size:10.5px; background:rgba(244,63,94,0.18); color:#fb7185;" onclick="toggleEventAttendance('${matchingEvent.id}')">✕</button>
+                <button class="btn-sm" style="padding:2px 7px; font-size:10.5px; background:rgba(244,63,94,0.18); color:#fb7185;" onclick="toggleEventAttendance(${jsArg(matchingEvent.id)})">✕</button>
               </div>
-              <div class="slot-subj" style="color:#38bdf8; font-weight:800;">📌 ${toNewUz(matchingEvent.title)}</div>
-              <div class="slot-meta" style="color:var(--text-sec);">⏰ ${matchingEvent.time || ""} · 📍 ${toNewUz(matchingEvent.location || "UWED")} · 📡 ${matchingEvent.channel_name || "@uwed_official"}</div>
+              <div class="slot-subj" style="color:#38bdf8; font-weight:800;">📌 ${esc(toNewUz(matchingEvent.title))}</div>
+              <div class="slot-meta" style="color:var(--text-sec);">⏰ ${esc(matchingEvent.time || "")} · 📍 ${esc(toNewUz(matchingEvent.location || "UWED"))} · 📡 ${esc(matchingEvent.channel_name || "@uwed_official")}</div>
             </div>
           </div>
         `;
@@ -234,14 +235,14 @@ function renderModalContent() {
         const rm = ev.room_number || "?";
         const midtermBadge = " " + kindBadges(ev);
         const meta = [`🚪 ${rm}`, toNewUz(ev.instructor), ev.code, ev.groups ? `👥 ${ev.groups}` : "", toNewUz(ev.speciality_names)].filter(Boolean).join(" · ");
-        const topic = ev.lesson_name && ev.lesson_name !== ev.title ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${toNewUz(ev.lesson_name)}</div>` : "";
+        const topic = ev.lesson_name && ev.lesson_name !== ev.title ? `<div style="font-size:11px; color:#38bdf8; margin-top:2px;">📖 ${esc(toNewUz(ev.lesson_name))}</div>` : "";
         return `
-          <div class="slot-row busy" onclick="openClassDetailBySlot('${sk}')">
+          <div class="slot-row busy" onclick="openClassDetailBySlot(${jsArg(sk)})">
             <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
             <div class="slot-info">
-              <div class="slot-subj">${toNewUz(ev.title || ev.lesson_name || "—")}${midtermBadge}</div>
+              <div class="slot-subj">${esc(toNewUz(ev.title || ev.lesson_name || "—"))}${midtermBadge}</div>
               ${topic}
-              <div class="slot-meta">${meta}</div>
+              <div class="slot-meta">${esc(meta)}</div>
               <div class="slot-tap-hint">ℹ️ ${tapHintTxt}</div>
             </div>
           </div>
@@ -272,13 +273,13 @@ function renderModalContent() {
           .map(
             (cev) => `
             <div class="slot-row warn" style="border-left-color:#38bdf8; background:rgba(56,189,248,0.1);">
-              <div class="slot-time">🔔 EVENT<span>${cev.time || "14:00"}</span></div>
+              <div class="slot-time">🔔 EVENT<span>${esc(cev.time || "14:00")}</span></div>
               <div class="slot-info">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <div class="slot-subj" style="color:#38bdf8;">📌 ${toNewUz(cev.title)}</div>
-                  <button class="btn-sm" style="padding:2px 7px; font-size:10.5px; background:rgba(244,63,94,0.18); color:#fb7185;" onclick="toggleEventAttendance('${cev.id}')">✕</button>
+                  <div class="slot-subj" style="color:#38bdf8;">📌 ${esc(toNewUz(cev.title))}</div>
+                  <button class="btn-sm" style="padding:2px 7px; font-size:10.5px; background:rgba(244,63,94,0.18); color:#fb7185;" onclick="toggleEventAttendance(${jsArg(cev.id)})">✕</button>
                 </div>
-                <div class="slot-meta">📍 ${cev.location || "UWED"} · 📡 ${cev.channel_name || "@uwed_official"}</div>
+                <div class="slot-meta">📍 ${esc(cev.location || "UWED")} · 📡 ${esc(cev.channel_name || "@uwed_official")}</div>
               </div>
             </div>
           `
@@ -305,38 +306,26 @@ function closeModal() {
 function savePinnedProfile(kind, id, title) {
   haptic("medium");
   localStorage.setItem("uwed_pinned_profile", JSON.stringify({ kind, id, title }));
-  loadPinnedScheduleEvents().then(() => {
+  syncSubscription({ kind, id, title }).then(loadPinnedScheduleEvents).then(() => {
     renderEventsTab();
     renderProfileTab();
+    renderHomeDashboard();
   });
-  trackEvent(
-    "pin_profile",
-    `${kind}:${title}`,
-    {},
-    {
-      subscription: {
-        kind,
-        target_id: id,
-        title,
-        lang: STATE.lang,
-        notify: true,
-      },
-    }
-  );
   renderSavedProfileBanner();
   const pinBtn = document.getElementById("modalPinBtn");
   if (pinBtn) pinBtn.textContent = T().pinnedBtn;
-  showToast("✅ Расписание сохранено в вашем профиле");
+  showToast(hasTelegramIdentity() ? T().pinSaved : T().pinSavedLocal);
 }
 
 function removePinnedProfile() {
   localStorage.removeItem("uwed_pinned_profile");
   STATE.pinnedScheduleEvents = [];
-  trackEvent("unpin_profile", "", {}, { subscription: { target_id: "none", remove: true } });
+  localStorage.removeItem("uwed_synced_schedule");
+  if (hasTelegramIdentity()) apiQuiet("/api/telemetry", { action: "unpin_profile", subscription: { target_id: "none", remove: true } });
   renderSavedProfileBanner();
   renderEventsTab();
   renderProfileTab();
-  showToast("Расписание отвязано от профиля");
+  showToast(T().pinRemoved);
 }
 
 function renderSavedProfileBanner() {

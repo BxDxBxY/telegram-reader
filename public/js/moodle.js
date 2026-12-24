@@ -29,12 +29,7 @@ async function submitMoodleLogin() {
   btn.textContent = "⏳ moodle.uwed.uz bilan ulanmoqda...";
   btn.disabled = true;
   try {
-    const res = await fetch("/api/uwed?action=moodle_login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ login, password }),
-    });
-    const data = await res.json();
+    const data = await api("/api/uwed?action=moodle_login", { body: { login, password } });
     btn.disabled = false;
     btn.textContent = "🔗 Moodle’ga ulanish";
     document.getElementById("mdlPassInp").value = "";
@@ -56,20 +51,8 @@ async function submitMoodleLogin() {
         morning_digest: true,
         lead_time_mins: 20
       };
-      trackEvent("moodle_connect", data.me ? data.me.fullname : login, {}, { moodle: moodlePayload });
-      await fetch("/api/telemetry?action=sync_moodle", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-        },
-        body: JSON.stringify({
-          user: getCurrentUser(),
-          initData: tg && tg.initData ? tg.initData : "",
-          moodle: moodlePayload,
-        }),
-      }).catch(() => {});
-      STATE.serverMoodle = { ...moodlePayload, connected: true };
+      const synced = hasTelegramIdentity() ? await apiQuiet("/api/telemetry?action=sync_moodle", { moodle: moodlePayload }) : null;
+      STATE.serverMoodle = { ...moodlePayload, connected: Boolean(synced && synced.synced) };
 
       // Unify Moodle -> GPA & Profile & Schedule & Home Hub
       try { syncMoodleGradesToGpa(data); } catch (_) {}
@@ -174,8 +157,7 @@ async function autoLinkStudentFromMoodle(fullname, groupName = "") {
   }
   for (const q of queries) {
     try {
-      const res = await fetch(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
-      const data = await res.json();
+      const data = await api(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
       const first = Array.isArray(data.data) && (data.data.find((s) => !s.is_group) || data.data[0]);
       if (first && first.id) {
         savePinnedProfile("STUDENT", first.id, first.full_name || fullname || groupName);
@@ -197,12 +179,7 @@ async function refreshMoodleData() {
   try {
     const parsed = JSON.parse(saved);
     if (!parsed.token) return initMoodleTab();
-    const res = await fetch("/api/uwed?action=moodle_data", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: parsed.token }),
-    });
-    const data = await res.json();
+    const data = await api("/api/uwed?action=moodle_data", { body: { token: parsed.token } });
     if (data && data.ok) {
       localStorage.setItem("uwed_moodle_cache", JSON.stringify(data));
       renderMoodleDashboard(data);
@@ -221,18 +198,7 @@ function logoutMoodle() {
   haptic("medium");
   localStorage.removeItem("uwed_moodle_cache");
   STATE.serverMoodle = { connected: false };
-  fetch("/api/telemetry?action=sync_moodle", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-    },
-    body: JSON.stringify({
-      user: getCurrentUser(),
-      initData: tg && tg.initData ? tg.initData : "",
-      moodle: { disconnect: true },
-    }),
-  }).catch(() => {});
+  if (hasTelegramIdentity()) apiQuiet("/api/telemetry?action=sync_moodle", { moodle: { disconnect: true } });
   initMoodleTab();
   try { renderProfileTab(); } catch (_) {}
   try { renderHomeDashboard(); } catch (_) {}
@@ -299,18 +265,9 @@ async function saveMoodleNotifyPrefs() {
   if (stEl) stEl.textContent = "⏳ Сохранение...";
   if (profBadge) profBadge.textContent = "⏳...";
   try {
-    const res = await fetch("/api/telemetry?action=sync_moodle", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-      },
-      body: JSON.stringify({
-        user: getCurrentUser(),
-        initData: tg && tg.initData ? tg.initData : "",
-        moodle: prefs,
-      }),
-    }).then((r) => r.json());
+    const res = await api("/api/telemetry?action=sync_moodle", { body: {
+      moodle: prefs,
+    } });
     if (res && res.synced) {
       STATE.serverMoodle = { ...(STATE.serverMoodle || {}), ...prefs };
       if (stEl) stEl.textContent = `✅ Сохранено! Сводка в ${digestTime}, пары за ${leadMins} мин.`;
@@ -368,12 +325,12 @@ function renderMoodleDashboard(data) {
           return `
             <div class="panel" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
               <div style="min-width:0;flex:1;">
-                <div style="font-size:13.5px;font-weight:800;color:var(--text);">📌 ${ev.name}</div>
-                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">📚 ${ev.course}</div>
+                <div style="font-size:13.5px;font-weight:800;color:var(--text);">📌 ${esc(ev.name)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">📚 ${esc(ev.course)}</div>
               </div>
               <div style="text-align:right;flex-shrink:0;">
-                <div style="font-size:11.5px;font-weight:800;color:${badgeColor};">${badgeTxt}</div>
-                <div style="font-size:10.5px;color:var(--text-muted);">${dtStr}</div>
+                <div style="font-size:11.5px;font-weight:800;color:${badgeColor};">${esc(badgeTxt)}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);">${esc(dtStr)}</div>
               </div>
             </div>`;
         })
@@ -387,15 +344,15 @@ function renderMoodleDashboard(data) {
           (c) => `
           <div class="panel" style="margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-              <div style="font-size:13.5px;font-weight:800;color:#38bdf8;">📖 ${c.course}</div>
-              ${c.id ? `<span onclick="openMoodleGrade(${c.id})" style="font-size:11px;font-weight:800;color:#93c5fd;cursor:pointer;white-space:nowrap;background:rgba(59,130,246,0.14);padding:3px 8px;border-radius:999px;">Moodle ↗</span>` : ""}
+              <div style="font-size:13.5px;font-weight:800;color:#38bdf8;">📖 ${esc(c.course)}</div>
+              ${c.id ? `<span onclick="openMoodleGrade(${Number(c.id)})" style="font-size:11px;font-weight:800;color:#93c5fd;cursor:pointer;white-space:nowrap;background:rgba(59,130,246,0.14);padding:3px 8px;border-radius:999px;">Moodle ↗</span>` : ""}
             </div>
             ${(c.items || [])
               .map(
                 (it) => `
-                <div onclick="${c.id ? `openMoodleGrade(${c.id})` : ""}" style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,0.06);font-size:12.5px;${c.id ? "cursor:pointer;" : ""}">
-                  <span style="color:var(--text-sec);">${it.name}</span>
-                  <b style="color:#34d399;">${it.score}</b>
+                <div onclick="${c.id ? `openMoodleGrade(${Number(c.id)})` : ""}" style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,0.06);font-size:12.5px;${c.id ? "cursor:pointer;" : ""}">
+                  <span style="color:var(--text-sec);">${esc(it.name)}</span>
+                  <b style="color:#34d399;">${esc(it.score)}</b>
                 </div>`
               )
               .join("")}
@@ -410,14 +367,14 @@ function renderMoodleDashboard(data) {
         .map(
           (c) => `
           <div class="panel" style="margin-bottom:8px; padding:12px;">
-            <div onclick="toggleMoodleCourseContents(${c.id})" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px;">
-              <div style="font-size:13px;font-weight:700;color:var(--text);min-width:0;flex:1;">🎓 ${c.name}</div>
+            <div onclick="toggleMoodleCourseContents(${Number(c.id)})" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px;">
+              <div style="font-size:13px;font-weight:700;color:var(--text);min-width:0;flex:1;">🎓 ${esc(c.name)}</div>
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                ${c.progress != null ? `<span class="bento-tag">${c.progress}%</span>` : ""}
-                <span id="mdlCourseChevron_${c.id}" style="color:#38bdf8;font-size:13px;font-weight:800;">▾</span>
+                ${c.progress != null ? `<span class="bento-tag">${esc(c.progress)}%</span>` : ""}
+                <span id="mdlCourseChevron_${esc(c.id)}" style="color:#38bdf8;font-size:13px;font-weight:800;">▾</span>
               </div>
             </div>
-            <div id="mdlCourseBody_${c.id}" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);"></div>
+            <div id="mdlCourseBody_${esc(c.id)}" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);"></div>
           </div>`
         )
         .join("")
@@ -493,7 +450,7 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
     ...(counts.other ? [{ k: "other", lbl: `📎 ${isRu ? "Другое" : "Boshqa"} (${counts.other})` }] : []),
   ];
   const filterBar = `<div class="chips-scroll" style="margin-bottom:8px;">${tabs
-    .map((tb) => `<button class="pill pill-sm ${activeCat === tb.k ? "active" : ""}" onclick="filterMoodleCourseTab(${courseId},'${tb.k}')">${tb.lbl}</button>`)
+    .map((tb) => `<button class="pill pill-sm ${activeCat === tb.k ? "active" : ""}" onclick="filterMoodleCourseTab(${Number(courseId)},'${tb.k}')">${esc(tb.lbl)}</button>`)
     .join("")}</div>`;
 
   let renderedIdx = 0;
@@ -510,22 +467,22 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
           const cat = classifyMoodleModule(m, sec.name);
           const filesHtml = (m.files || [])
             .map((f) => {
-              const safeUrl = String(f.fileurl || "").replace(/'/g, "\\'");
-              const safeFn = String(f.filename || "file").replace(/'/g, "\\'");
-              const safeTitle = String(m.name || f.filename || "Материал").replace(/'/g, "\\'");
+              const safeUrl = String(f.fileurl || "");
+              const safeFn = String(f.filename || "file");
+              const safeTitle = String(m.name || f.filename || "Материал");
               return `<div style="display:inline-flex;align-items:center;gap:4px;margin-top:5px;margin-right:4px;">` +
-                `<a href="${f.fileurl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#059669;text-decoration:none;background:rgba(16,185,129,0.14);padding:3px 7px;border-radius:6px;font-weight:700;">⬇️ ${f.filename}</a>` +
-                `<button onclick="sendMoodleFileToBot('${safeUrl}','${safeFn}','${safeTitle}','Moodle')" style="background:rgba(2,132,199,0.14);border:1px solid rgba(2,132,199,0.35);color:#0284c7;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${isRu ? "В бот" : "Botga"}</button>` +
+                `<a href="${safeHref(f.fileurl)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#059669;text-decoration:none;background:rgba(16,185,129,0.14);padding:3px 7px;border-radius:6px;font-weight:700;">⬇️ ${esc(f.filename)}</a>` +
+                `<button onclick="sendMoodleFileToBot(${jsArg(safeUrl)},${jsArg(safeFn)},${jsArg(safeTitle)},'Moodle')" style="background:rgba(2,132,199,0.14);border:1px solid rgba(2,132,199,0.35);color:#0284c7;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${isRu ? "В бот" : "Botga"}</button>` +
                 `</div>`;
             })
             .join("");
           return `
             <div style="padding:7px 9px;border-radius:8px;background:var(--bg-card-solid,var(--bg-elevated));border:1px solid var(--border);margin-bottom:5px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:12px;font-weight:600;color:var(--text);">${iconForMod(m.modname)} ${m.name}</span>
+                <span style="font-size:12px;font-weight:600;color:var(--text);">${iconForMod(m.modname)} ${esc(m.name)}</span>
                 <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
                   ${catBadge(cat)}
-                  ${m.url ? `<a href="${m.url}" target="_blank" rel="noopener" style="font-size:11px;font-weight:700;color:#0284c7;text-decoration:none;">↗</a>` : ""}
+                  ${m.url ? `<a href="${safeHref(m.url)}" target="_blank" rel="noopener" style="font-size:11px;font-weight:700;color:#0284c7;text-decoration:none;">↗</a>` : ""}
                 </div>
               </div>
               ${filesHtml ? `<div>${filesHtml}</div>` : ""}
@@ -535,7 +492,7 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
       return `
         <details ${openAttr} style="margin-bottom:7px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elevated);padding:7px 9px;">
           <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--text);display:flex;justify-content:space-between;align-items:center;list-style:none;">
-            <span>📂 ${sec.name}</span>
+            <span>📂 ${esc(sec.name)}</span>
             <span style="font-size:10.5px;font-weight:700;color:#0284c7;background:rgba(2,132,199,0.12);padding:2px 7px;border-radius:999px;">${mods.length}</span>
           </summary>
           <div style="margin-top:8px;">${modsHtml}</div>
@@ -569,11 +526,7 @@ async function toggleMoodleCourseContents(courseId) {
   }
   bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">⏳ ${isRu ? "Загрузка лекций и файлов..." : "Ma'ruza va fayllar yuklanmoqda..."}</div>`;
   try {
-    const res = await fetch("/api/uwed?action=moodle_course_contents", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, courseid: courseId }),
-    }).then((r) => r.json());
+    const res = await api("/api/uwed?action=moodle_course_contents", { body: { token, courseid: courseId } });
     if (!res.ok || !Array.isArray(res.sections) || !res.sections.length) {
       bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${isRu ? "Материалы курса пока не опубликованы." : "Kurs materiallari hali yuklanmagan."}</div>`;
       return;
@@ -596,11 +549,7 @@ async function sendMoodleFileToBot(fileurl, filename, title, course) {
   }
   showToast(isRu ? `✈️ Отправляю «${filename}» в чат бота...` : `✈️ «${filename}» botga yuborilmoqda...`);
   try {
-    const res = await fetch("/api/uwed?action=moodle_send_file", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fileurl, filename, title, course, chat_id: String(u.id) }),
-    }).then((r) => r.json());
+    const res = await api("/api/uwed?action=moodle_send_file", { body: { fileurl, filename, title, course, chat_id: String(u.id) } });
     if (res && res.ok) {
       showToast(isRu ? "✅ Файл отправлен в чат с @uwedhelpdesk_bot!" : "✅ Fayl @uwedhelpdesk_bot chatiga yuborildi!");
     } else {

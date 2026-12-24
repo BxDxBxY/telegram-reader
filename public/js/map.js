@@ -93,13 +93,13 @@ function renderMap2DSvg() {
     const stroke = isSel ? "#ffffff" : "rgba(255,255,255,0.28)";
     const sw = isSel ? 3 : 1.5;
     const freeBadge = freeCounts[code] != null
-      ? `<rect x="${c.x + c.w - 36}" y="${c.y - 10}" width="38" height="19" rx="9.5" fill="#059669" stroke="#fff" stroke-width="1.2"/>
-         <text x="${c.x + c.w - 17}" y="${c.y + 3}" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">🟢${freeCounts[code]}</text>`
+      ? `<rect x="${esc(c.x + c.w - 36)}" y="${esc(c.y - 10)}" width="38" height="19" rx="9.5" fill="#059669" stroke="#fff" stroke-width="1.2"/>
+         <text x="${esc(c.x + c.w - 17)}" y="${esc(c.y + 3)}" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">🟢${esc(freeCounts[code])}</text>`
       : "";
     return `
-      <g class="map-svg-bld" onclick="selectMap3DBuilding('${code}')">
-        <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="12" fill="${c.color}" fill-opacity="${isSel ? 0.95 : 0.78}" stroke="${stroke}" stroke-width="${sw}"/>
-        <text x="${c.x + c.w / 2}" y="${c.y + c.h / 2 + 4}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">${c.lbl}</text>
+      <g class="map-svg-bld" onclick="selectMap3DBuilding(${jsArg(code)})">
+        <rect x="${esc(c.x)}" y="${esc(c.y)}" width="${esc(c.w)}" height="${esc(c.h)}" rx="12" fill="${esc(c.color)}" fill-opacity="${esc(isSel ? 0.95 : 0.78)}" stroke="${stroke}" stroke-width="${sw}"/>
+        <text x="${esc(c.x + c.w / 2)}" y="${esc(c.y + c.h / 2 + 4)}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">${esc(c.lbl)}</text>
         ${freeBadge}
       </g>`;
   }).join("");
@@ -164,7 +164,7 @@ function initMap3D(force3D = false) {
       bList
         .map((b) => {
           const nm = b["name_" + (isRu ? "ru" : "uz")] || b.name_uz || b.code;
-          return `<div class="pill pill-sm ${uwedSelectedBldCode === b.code ? "active" : ""}" onclick="selectMap3DBuilding('${b.code}')">📍 ${nm}</div>`;
+          return `<div class="pill pill-sm ${uwedSelectedBldCode === b.code ? "active" : ""}" onclick="selectMap3DBuilding(${jsArg(b.code)})">📍 ${esc(nm)}</div>`;
         })
         .join("");
   }
@@ -271,7 +271,7 @@ function renderMap3DPins() {
     el.type = "button";
     el.className = "map-pin-btn" + (uwedSelectedBldCode === b.code ? " selected" : "");
     const label = b["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || b.name_uz || b.code;
-    el.innerHTML = `<span>🏢 ${label}</span>${bRooms.length ? `<span style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:99px;font-size:10px;">🟢 ${bFree}</span>` : ""}`;
+    el.innerHTML = `<span>🏢 ${esc(label)}</span>${bRooms.length ? `<span style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:99px;font-size:10px;">🟢 ${bFree}</span>` : ""}`;
     el.onclick = () => selectMap3DBuilding(b.code);
 
     const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
@@ -335,21 +335,21 @@ function selectMap3DBuilding(code) {
   detailBox.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
       <div>
-        <div style="font-size:16px;font-weight:800;color:var(--text);">🏢 ${bTitle}</div>
-        <div style="font-size:11.5px;color:var(--text-muted);">${b.hours ? `🕒 ${b.hours}` : "JIDU Kampusi"}</div>
+        <div style="font-size:16px;font-weight:800;color:var(--text);">🏢 ${esc(bTitle)}</div>
+        <div style="font-size:11.5px;color:var(--text-muted);">${esc(b.hours ? `🕒 ${b.hours}` : "JIDU Kampusi")}</div>
       </div>
       ${
         liveRooms.length
-          ? `<button class="btn-sm" onclick="openBlockFromHome('${code}')">🟢 ${freeRooms.length} / ${liveRooms.length} bõş →</button>`
+          ? `<button class="btn-sm" onclick="openBlockFromHome(${jsArg(code)})">🟢 ${freeRooms.length} / ${liveRooms.length} bõş →</button>`
           : `<button class="btn-sm" onclick="selectMap3DBuilding(null)">✕</button>`
       }
     </div>
     ${
       freeRooms.length
         ? `<div style="margin-bottom:10px;">
-            <div style="font-size:11px;font-weight:700;color:#34d399;margin-bottom:5px;">⚡ Hozir bõş auditoriyalar (${code}-blok):</div>
+            <div style="font-size:11px;font-weight:700;color:#34d399;margin-bottom:5px;">⚡ Hozir bõş auditoriyalar (${esc(code)}-blok):</div>
             <div class="chips-scroll">${freeRooms
-              .map((r) => `<div class="pill pill-sm" style="border-color:#10b981;color:#6ee7b7;" onclick="openRoomModal('${r.id}')">🟢 ${r.name}</div>`)
+              .map((r) => `<div class="pill pill-sm" style="border-color:#10b981;color:#6ee7b7;" onclick="openRoomModal(${jsArg(r.id)})">🟢 ${esc(r.name)}</div>`)
               .join("")}</div>
           </div>`
         : ""
@@ -363,10 +363,10 @@ function selectMap3DBuilding(code) {
                  const rName = rm["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || rm.name_uz || "";
                  return `<div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.75);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
                    <div>
-                     <div style="font-size:12.5px;font-weight:700;">${rName}</div>
-                     <div style="font-size:11px;color:var(--text-muted);">${rm.floor ? `${rm.floor}-qavat` : ""} ${rm.hours ? `· ${rm.hours}` : ""}</div>
+                     <div style="font-size:12.5px;font-weight:700;">${esc(rName)}</div>
+                     <div style="font-size:11px;color:var(--text-muted);">${esc(rm.floor ? `${rm.floor}-qavat` : "")} ${esc(rm.hours ? `· ${rm.hours}` : "")}</div>
                    </div>
-                   ${rm.phone ? `<a href="tel:${rm.phone}" style="color:#38bdf8;font-size:11.5px;font-weight:700;text-decoration:none;">📞</a>` : ""}
+                   ${rm.phone ? `<a href="tel:${esc(rm.phone)}" style="color:#38bdf8;font-size:11.5px;font-weight:700;text-decoration:none;">📞</a>` : ""}
                  </div>`;
                })
                .join("")}
@@ -419,10 +419,10 @@ function renderIsometricFloorExplorer() {
         <div class="iso-plate ${isSel ? "selected" : ""}" onclick="selectIsoFloor(${fl})">
           <div class="iso-plate-head">
             <span style="font-size:13px; font-weight:800; color:${isSel ? "#34d399" : "var(--text)"};">
-              ${flLabel}
+              ${esc(flLabel)}
             </span>
             <span style="font-size:11.5px; font-weight:800; background:rgba(16,185,129,0.18); color:#34d399; padding:2px 8px; border-radius:99px;">
-              ${flFreeTxt}
+              ${esc(flFreeTxt)}
             </span>
           </div>
         </div>`;
@@ -441,15 +441,15 @@ function renderIsometricFloorExplorer() {
       const dayMap = getRoomDayEvents(r.id, cur.day);
       const isFree = !dayMap[cur.slot];
       const badgeClass = isFree ? "badge-free" : "badge-busy";
-      const badgeTxt = isFree ? (t.free || "Bõş") : (t.busy || "Band");
+      const badgeTxt = isFree ? t.freeBadge : t.busyBadge;
       const specsTxt = t.roomSeats ? t.roomSeats(r.capacity, STATE.isoBlock, STATE.isoFloor) : `${r.capacity || "?"} o'rin · ${STATE.isoBlock}-${STATE.isoFloor}`;
       return `
-        <div class="room-card ${isFree ? "is-free" : "is-busy"}" onclick="openRoomModal('${r.id}')">
+        <div class="room-card ${isFree ? "is-free" : "is-busy"}" onclick="openRoomModal(${jsArg(r.id)})">
           <div class="room-head">
-            <span class="room-code">${r.name}</span>
-            <span class="badge ${badgeClass}">${badgeTxt}</span>
+            <span class="room-code">${esc(r.name)}</span>
+            <span class="badge ${badgeClass}">${esc(badgeTxt)}</span>
           </div>
-          <div class="room-specs">${specsTxt}</div>
+          <div class="room-specs">${esc(specsTxt)}</div>
         </div>`;
     })
     .join("");

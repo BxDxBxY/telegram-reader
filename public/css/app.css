@@ -2043,3 +2043,32 @@ html[data-theme="light"] .iso-plate {
   border: 1px solid rgba(245, 158, 11, 0.4);
   color: #fbbf24;
 }
+
+.status-notice {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ticket { margin-bottom: 9px; }
+.ticket summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.ticket summary::-webkit-details-marker { display: none; }
+.ticket-status { flex-shrink: 0; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border: 1px solid; border-radius: 99px; }
+.ticket-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 700; }
+.ticket-msg { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg-elevated); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.ticket-msg span { font-size: 10.5px; color: var(--text-muted); }
+.ticket-msg.from-admin { background: rgba(16, 185, 129, 0.12); }
+
+.search-group { padding: 8px 10px 4px; font-size: 11px; font-weight: 800; color: var(--text-muted); }
+.search-hit { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 11px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.search-hit:active { background: var(--bg-elevated); }
+.search-hit-text { min-width: 0; }
+.search-hit-text b, .search-hit-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hit-text b { font-size: 13px; }
+.search-hit-text small { font-size: 11px; color: var(--text-muted); }

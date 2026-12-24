@@ -88,67 +88,48 @@ function doesEventOverlapSlot(event, slotObj) {
   return Math.max(evRange.start, slotStart) < Math.min(evRange.end, slotEnd);
 }
 
+const readPin = () => readJson("uwed_pinned_profile");
+
+/** Tell the bot whose timetable to follow. `events` belong to the week `week`. */
+function syncSubscription(pin, events = null, week = null) {
+  if (!hasTelegramIdentity()) return Promise.resolve(null);
+  const cached = (events || []).slice(0, 80).map((e) => ({
+    d: Number(e.week_day || e.d || 0),
+    s: Number(e.slot_id || e.s || 0),
+    t: String(e.title || e.t || e.lesson_name || "").slice(0, 90),
+    r: String(e.room_number || e.r || "").slice(0, 24),
+    i: String(e.instructor || e.i || "").slice(0, 60),
+  }));
+  return apiQuiet("/api/telemetry", {
+    action: events ? "sync_schedule_cache" : "pin_profile",
+    detail: `${pin.kind}:${pin.title || pin.id}`,
+    subscription: { kind: pin.kind, target_id: pin.id, title: pin.title, lang: STATE.lang, notify: true, ...(cached.length ? { cached_events: cached, week } : {}) },
+  });
+}
+
+/** Load the pinned timetable: the saved copy at once, then the current one. */
 async function loadPinnedScheduleEvents() {
-  const raw = localStorage.getItem("uwed_pinned_profile");
-  if (!raw) {
-    STATE.pinnedScheduleEvents = [];
-    return [];
+  const pin = readPin();
+  if (!pin) return (STATE.pinnedScheduleEvents = []);
+  const cacheKey = `uwed_sched_${pin.kind}_${pin.id}`;
+  const cached = readJson(cacheKey, []);
+  if (Array.isArray(cached) && cached.length) STATE.pinnedScheduleEvents = cached;
+
+  const loaded = await loadPersonSchedule(pin.kind, pin.id);
+  // An empty week is a real answer (holidays); a failed request is not.
+  if (loaded.live || loaded.events.length) {
+    STATE.pinnedScheduleEvents = loaded.events;
+    try { localStorage.setItem(cacheKey, JSON.stringify(loaded.events)); } catch (_) { /* storage is full */ }
   }
-  try {
-    const p = JSON.parse(raw);
-    const cacheKey = `uwed_sched_${p.kind}_${p.id}`;
-    const cached = localStorage.getItem(cacheKey);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length) {
-          STATE.pinnedScheduleEvents = parsed;
-        }
-      } catch (_) {}
+  if (loaded.live && loaded.events.length) {
+    // Write to the database only when something has changed.
+    const stamp = JSON.stringify([pin.id, loaded.week, STATE.lang, loaded.events.map((e) => [e.week_day, e.slot_id, e.title, e.room_number])]);
+    if (localStorage.getItem("uwed_synced_schedule") !== stamp) {
+      const res = await syncSubscription(pin, loaded.events, loaded.week);
+      if (res && res.success) try { localStorage.setItem("uwed_synced_schedule", stamp); } catch (_) { /* storage is full */ }
     }
-    const evs = await fetchPersonScheduleEvents(p.kind, p.id);
-    if (Array.isArray(evs) && evs.length) {
-      STATE.pinnedScheduleEvents = evs;
-      try { localStorage.setItem(cacheKey, JSON.stringify(evs)); } catch (_) {}
-      // Sync exact personal schedule classes to Bot backend so class reminders work 100% for Student UUIDs too!
-      try {
-        const syncHash = `${p.id}_${evs.length}`;
-        if (STATE._lastSyncedSchedHash !== syncHash) {
-          STATE._lastSyncedSchedHash = syncHash;
-          fetch("/api/telemetry", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-            },
-            body: JSON.stringify({
-              user: getCurrentUser(),
-              initData: tg && tg.initData ? tg.initData : "",
-              action: "sync_schedule_cache",
-              detail: p.title || p.id,
-              subscription: {
-                kind: p.kind,
-                target_id: p.id,
-                title: p.title,
-                lang: STATE.lang,
-                notify: true,
-                cached_events: evs.slice(0, 60).map((e) => ({
-                  d: Number(e.week_day || e.d || 0),
-                  s: Number(e.slot_id || e.s || 0),
-                  t: String(e.title || e.t || e.lesson_name || "").slice(0, 90),
-                  r: String(e.room_number || e.r || "").slice(0, 24),
-                  i: String(e.instructor || e.i || "").slice(0, 60),
-                })),
-              },
-            }),
-          }).catch(() => {});
-        }
-      } catch (_) {}
-    }
-    return STATE.pinnedScheduleEvents || [];
-  } catch (_) {
-    return [];
   }
+  return STATE.pinnedScheduleEvents || [];
 }
 
 function checkEventTimetableConflict(event) {
@@ -191,15 +172,9 @@ function openConflictModal(ev, conflict) {
   const modal = document.getElementById("conflictModal");
   const body = document.getElementById("conflictModalBody");
   const btnConfirm = document.getElementById("btnConflictConfirm");
-  const titleEl = document.getElementById("conflictModalTitle");
-  const subEl = document.getElementById("conflictModalSub");
-  const btnCancel = document.getElementById("btnConflictCancel");
-  if (!modal || !body || !btnConfirm) return;
-
-  if (titleEl) titleEl.textContent = t.evConflictClashModalTitle || "⚠️ Dars vaqti bilan to'qnashuv!";
-  if (subEl) subEl.textContent = t.evConflictClashModalSub || "Ushbu tadbir dars jadvalingiz bilan bir vaqtga to'g'ri kelmoqda";
-  if (btnConfirm) btnConfirm.textContent = t.evConflictAddAnyway || "✓ Baribir qo'shish";
-  if (btnCancel) btnCancel.textContent = t.evConflictCancel || "Bekor qilish";
+  document.getElementById("conflictModalTitle").textContent = t.evConflictClashModalTitle;
+  document.getElementById("btnConflictCancel").textContent = t.evConflictCancel;
+  btnConfirm.textContent = t.evConflictAddAnyway;
 
   const title = toNewUz(ev[`title_${STATE.lang}`] || ev.title_uz || ev.title || "");
   const classTitle = toNewUz(conflict.conflictingClass.title || conflict.conflictingClass.lesson_name || "Dars");
@@ -222,9 +197,9 @@ function openConflictModal(ev, conflict) {
         <div style="font-size:11px; font-weight:800; color:#fb7185; margin-bottom:3px;">
           📚 ${t.evClashYourClass || "SIZNING DARSINGIZ"}:
         </div>
-        <div style="font-size:13.5px; font-weight:800; color:var(--text);">${classTitle}</div>
+        <div style="font-size:13.5px; font-weight:800; color:var(--text);">${esc(classTitle)}</div>
         <div style="font-size:11.5px; color:var(--text-sec); margin-top:3px;">
-          🕒 ${slotName} (${slotTime}) · 🚪 ${room}
+          🕒 ${esc(slotName)} (${esc(slotTime)}) · 🚪 ${esc(room)}
         </div>
       </div>
 
@@ -232,9 +207,9 @@ function openConflictModal(ev, conflict) {
         <div style="font-size:11px; font-weight:800; color:#38bdf8; margin-bottom:3px;">
           🔔 ${t.evClashTargetEvent || "TANLANGAN TADBIR"}:
         </div>
-        <div style="font-size:13.5px; font-weight:800; color:var(--text);">${title}</div>
+        <div style="font-size:13.5px; font-weight:800; color:var(--text);">${esc(title)}</div>
         <div style="font-size:11.5px; color:var(--text-sec); margin-top:3px;">
-          📅 ${ev.date || ""} · ⏰ ${ev.time || "14:00"} · 📍 ${toNewUz(ev.location || "JIDU")}
+          📅 ${esc(ev.date || "")} · ⏰ ${esc(ev.time || "14:00")} · 📍 ${esc(toNewUz(ev.location || "JIDU"))}
         </div>
       </div>
     </div>
@@ -249,8 +224,7 @@ function openConflictModal(ev, conflict) {
 }
 
 function closeConflictModal() {
-  const modal = document.getElementById("conflictModal");
-  if (modal) modal.classList.remove("open");
+  document.getElementById("conflictModal").classList.remove("open");
 }
 
 function toggleEventAttendance(evId) {
@@ -282,70 +256,37 @@ function toggleEventAttendance(evId) {
   confirmToggleEventAttendance(evId, false);
 }
 
-async function confirmToggleEventAttendance(evId, isAlready) {
-  const ev = (STATE.campusEvents || []).find((x) => x.id === evId);
-  if (!ev) return;
-  const title = toNewUz(ev[`title_${STATE.lang}`] || ev.title_uz || ev.title || "");
-  const verifiedMoodle = getVerifiedMoodleIdentity();
-
-  if (isAlready) {
-    STATE.attendingEvents = (STATE.attendingEvents || []).filter((x) => x.id !== evId);
-  } else {
-    if (!STATE.attendingEvents) STATE.attendingEvents = [];
-    STATE.attendingEvents.unshift({
-      id: ev.id,
-      title,
-      date: normalizeDateStr(ev.date) || STATE.selectedDateStr,
-      verified_moodle_id: verifiedMoodle ? verifiedMoodle.userid : null,
-      verified_fullname: verifiedMoodle ? verifiedMoodle.fullname : "",
-      time: ev.time || "14:00",
-      location: ev.location || "UWED",
-      channel_name: ev.channel_name || "@uwed_official",
-      tg_link: ev.tg_link || "https://t.me/uwed_official",
-    });
-  }
-
-  try {
-    localStorage.setItem("uwed_attending_events", JSON.stringify(STATE.attendingEvents));
-  } catch (_) {}
-
+function setAttending(list) {
+  STATE.attendingEvents = list;
+  try { localStorage.setItem("uwed_attending_events", JSON.stringify(list)); } catch (_) { /* storage is full */ }
   renderEventsTab();
   renderProfileTab();
-  if (document.getElementById("detailModal").classList.contains("open")) {
-    renderModalContent();
-  }
+  if (document.getElementById("detailModal").classList.contains("open")) renderModalContent();
+}
 
+async function confirmToggleEventAttendance(evId, isAlready) {
+  const ev = (STATE.campusEvents || []).find((x) => x.id === evId) || (STATE.attendingEvents || []).find((x) => x.id === evId);
+  if (!ev) return;
+  const before = STATE.attendingEvents || [];
+  const entry = {
+    id: ev.id,
+    title: toNewUz(ev[`title_${STATE.lang}`] || ev.title_uz || ev.title || ""),
+    date: normalizeDateStr(ev.date) || STATE.selectedDateStr,
+    time: ev.time || "14:00",
+    location: ev.location || "UWED",
+    channel_name: ev.channel_name || "@uwed_official",
+    tg_link: ev.tg_link || "https://t.me/uwed_official",
+  };
+  setAttending(isAlready ? before.filter((x) => x.id !== evId) : [entry, ...before.filter((x) => x.id !== evId)]);
+  if (!hasTelegramIdentity()) return showToast(T().needTelegram);
   try {
-    const res = await fetch("/api/telemetry", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user: getCurrentUser(),
-        action: "toggle_event_attendance",
-        event_attendance: {
-          id: ev.id,
-          remove: isAlready,
-          title,
-          date: normalizeDateStr(ev.date) || STATE.selectedDateStr,
-          time: ev.time || "14:00",
-          location: ev.location || "UWED",
-          channel_name: ev.channel_name || "@uwed_official",
-          tg_link: ev.tg_link || "https://t.me/uwed_official",
-        },
-      }),
-    }).then((r) => r.json());
-    if (res && Array.isArray(res.attending_events)) {
-      STATE.attendingEvents = res.attending_events;
-      try {
-        localStorage.setItem("uwed_attending_events", JSON.stringify(STATE.attendingEvents));
-      } catch (_) {}
-      renderEventsTab();
-      renderProfileTab();
-      if (document.getElementById("detailModal").classList.contains("open")) {
-        renderModalContent();
-      }
-    }
-  } catch (_) {}
+    const res = await api("/api/telemetry", { body: { action: "toggle_event_attendance", event_attendance: { ...entry, remove: isAlready } } });
+    if (!res.success) throw new ApiError("server");
+    setAttending(res.attending_events || []);
+  } catch (e) {
+    setAttending(before);
+    showToast(`⚠️ ${apiErrorText(e)}`);
+  }
 }
 
 function toggleEventSubmitForm() {
@@ -365,7 +306,7 @@ async function submitCampusEvent() {
   }
   const evPayload = {
     title,
-    date: document.getElementById("evDateInput").value || "2026-11-05",
+    date: document.getElementById("evDateInput").value || STATE.selectedDateStr,
     time: document.getElementById("evTimeInput").value || "14:00",
     location: (document.getElementById("evLocInput").value || "UWED Campus").trim(),
     category: document.getElementById("evCatInput").value || "campus",
@@ -374,22 +315,12 @@ async function submitCampusEvent() {
     auto_approve: true,
   };
 
-  const res = await fetch("/api/telemetry", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-    },
-    body: JSON.stringify({
-      user: getCurrentUser(),
-      action: "submit_campus_event",
-      detail: title,
-      campus_event: evPayload,
-    }),
-  }).then((r) => r.json()).catch(() => null);
-
-  if (res && Array.isArray(res.campus_events)) {
-    STATE.campusEvents = res.campus_events;
+  try {
+    const res = await api("/api/telemetry", { body: { action: "submit_campus_event", detail: title, campus_event: evPayload } });
+    if (!res.success) throw new ApiError("server");
+    STATE.campusEvents = res.campus_events || STATE.campusEvents;
+  } catch (e) {
+    return showToast(`⚠️ ${apiErrorText(e)}`);
   }
   document.getElementById("evTitleInput").value = "";
   document.getElementById("evDescInput").value = "";
@@ -446,7 +377,7 @@ function renderEventsTab() {
       `<div class="pill pill-sm ${STATE.eventChannel === "all" ? "active" : ""}" onclick="selectEventChannel('all')">${t.evAllChannels}</div>`,
       ...channelsArr.map(
         (ch) =>
-          `<div class="pill pill-sm ${STATE.eventChannel === ch ? "active" : ""}" onclick="selectEventChannel('${ch}')">📡 @${ch}</div>`
+          `<div class="pill pill-sm ${STATE.eventChannel === ch ? "active" : ""}" onclick="selectEventChannel(${jsArg(ch)})">📡 @${esc(ch)}</div>`
       ),
     ].join("");
   }
@@ -514,12 +445,12 @@ function renderEventsTab() {
   if (!list.length) {
     const isRu = STATE.lang === "ru";
     const pastBtn = STATE.eventSort !== "past" && pastCount > 0
-      ? `<div style="margin-top:10px;"><button class="btn-sm" onclick="setEventSort('past')">📦 ${isRu ? `Показать прошедшие (${pastCount})` : `Õtganlarni kõriş (${pastCount})`}</button></div>`
+      ? `<div style="margin-top:10px;"><button class="btn-sm" onclick="setEventSort('past')">📦 ${esc(isRu ? `Показать прошедшие (${pastCount})` : `Õtganlarni kõriş (${pastCount})`)}</button></div>`
       : "";
     const emptyTxt = STATE.eventSort === "date" || STATE.eventSort === "new"
       ? (isRu ? "Актуальных предстоящих мероприятий пока нет." : "Hozirça kutilayotgan yangi tadbirlar yõq.")
       : t.evEmpty;
-    box.innerHTML = `${pinPromptHtml}<div class="empty-msg">${emptyTxt}${pastBtn}</div>`;
+    box.innerHTML = `${pinPromptHtml}<div class="empty-msg">${esc(emptyTxt)}${pastBtn}</div>`;
     if (pBox) pBox.style.display = "none";
     return;
   }
@@ -558,9 +489,9 @@ function renderEventsTab() {
           <div class="event-conflict-badge conflict-busy">
             <span style="font-size:13px;">⚠️</span>
             <div style="min-width:0; flex:1;">
-              <b>${t.evClashTitle || "Dars bilan to'qnashuv:"}</b> «${classTitle}»
+              <b>${t.evClashTitle || "Dars bilan to'qnashuv:"}</b> «${esc(classTitle)}»
               <div style="font-size:10.5px; opacity:0.85; margin-top:2px;">
-                ${t.pairLabel(conflict.slot.id)} (${conflict.slot.start_time}–${conflict.slot.end_time}) · 🚪 ${conflict.conflictingClass.room_number || "JIDU"}
+                ${t.pairLabel(conflict.slot.id)} (${conflict.slot.start_time}–${conflict.slot.end_time}) · 🚪 ${esc(conflict.conflictingClass.room_number || "JIDU")}
               </div>
             </div>
           </div>
@@ -569,39 +500,39 @@ function renderEventsTab() {
         conflictHtml = `
           <div class="event-conflict-badge conflict-free">
             <span style="font-size:12px;">🟢</span>
-            <span><b>${t.evConflictFree || "Bu vaqtda darsingiz yo'q (Bo'sh vaqt)"}</b></span>
+            <span><b>${esc(t.evConflictFree || "Bu vaqtda darsingiz yo'q (Bo'sh vaqt)")}</b></span>
           </div>
         `;
       }
 
       return `
-        <div class="event-card">
+        <div class="event-card" id="ev_${esc(ev.id)}">
           <div class="event-header-row">
-            <span class="event-cat-badge">${catLabels[ev.category] || t.evCatCampus}</span>
-            <span class="event-ch-badge" onclick="openTgPostLink('${safeLink}')">📡 ${postBadge}</span>
+            <span class="event-cat-badge">${esc(catLabels[ev.category] || t.evCatCampus)}</span>
+            <span class="event-ch-badge" onclick="openTgPostLink(${jsArg(safeLink)})">📡 ${esc(postBadge)}</span>
           </div>
           <div class="event-time-bar">
-            <span>📅 ${ev.date || ""}</span>
-            <span>⏰ ${ev.time || ""}</span>
-            <span>📍 ${toNewUz(ev.location || "UWED")}</span>
+            <span>📅 ${esc(ev.date || "")}</span>
+            <span>⏰ ${esc(ev.time || "")}</span>
+            <span>📍 ${esc(toNewUz(ev.location || "UWED"))}</span>
           </div>
-          <div class="event-title">${title}</div>
+          <div class="event-title">${esc(title)}</div>
           ${
             rawDesc
-              ? `<div class="event-desc ${isExp ? "" : "collapsed"}" id="evDesc_${ev.id}">${rawDesc}</div>
+              ? `<div class="event-desc ${isExp ? "" : "collapsed"}" id="evDesc_${esc(ev.id)}">${esc(rawDesc)}</div>
                  ${
                    rawDesc.length > 130
-                     ? `<button class="event-expand-btn" onclick="toggleEventExpand('${ev.id}')">${isExp ? t.collapseLess : t.expandMore}</button>`
+                     ? `<button class="event-expand-btn" onclick="toggleEventExpand(${jsArg(ev.id)})">${isExp ? t.collapseLess : t.expandMore}</button>`
                      : ""
                  }`
               : ""
           }
           ${conflictHtml}
           <div class="event-meta" style="flex-wrap:wrap; gap:8px; margin-top:8px;">
-            <span style="font-size:12px; color:var(--text-sec); font-weight:700;">📍 ${toNewUz(ev.location || "UWED")}</span>
+            <span style="font-size:12px; color:var(--text-sec); font-weight:700;">📍 ${esc(toNewUz(ev.location || "UWED"))}</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn-sm" style="${notifyBtnStyle}" onclick="toggleEventAttendance('${ev.id}')">${notifyBtnText}</button>
-              <button class="btn-sm" onclick="openTgPostLink('${safeLink}')">${t.evTgPost}</button>
+              <button class="btn-sm" style="${notifyBtnStyle}" onclick="toggleEventAttendance(${jsArg(ev.id)})">${esc(notifyBtnText)}</button>
+              <button class="btn-sm" onclick="openTgPostLink(${jsArg(safeLink)})">${t.evTgPost}</button>
             </div>
           </div>
         </div>
@@ -636,7 +567,7 @@ function renderMapTab() {
           const dayMap = getRoomDayEvents(r.id, STATE.day);
           const isBusy = Boolean(dayMap[STATE.slot]);
           if (!isBusy) totalFreeB++;
-          return `<div class="cell ${isBusy ? "busy" : "free"}" onclick="openRoomModal('${r.id}')">${r.name}</div>`;
+          return `<div class="cell ${isBusy ? "busy" : "free"}" onclick="openRoomModal(${jsArg(r.id)})">${esc(r.name)}</div>`;
         })
         .join("");
 
@@ -659,61 +590,4 @@ function renderMapTab() {
     `;
   }
   container.innerHTML = html;
-}
-
-/* Feedback & Contact Sharing */
-function setFbRating(val) {
-  haptic("light");
-  STATE.fbRating = val;
-  document.querySelectorAll("#fbStarsRow .star-btn").forEach((btn, idx) => {
-    btn.classList.toggle("active", idx + 1 <= val);
-  });
-}
-
-function requestTelegramContact() {
-  haptic("medium");
-  if (tg && typeof tg.requestContact === "function") {
-    tg.requestContact((shared, res) => {
-      if (shared) {
-        const c = res && res.responseUnsafe && res.responseUnsafe.contact;
-        if (c && c.phone_number) {
-          localStorage.setItem("uwed_user_phone", c.phone_number);
-          document.getElementById("fbContactInput").value = c.phone_number;
-          trackEvent("share_contact", c.phone_number);
-        }
-      }
-    });
-  } else {
-    document.getElementById("fbContactInput").focus();
-  }
-}
-
-function submitFeedback() {
-  haptic("medium");
-  const msg = (document.getElementById("fbMessageInput").value || "").trim();
-  const contact = (document.getElementById("fbContactInput").value || "").trim();
-  if (!msg) {
-    document.getElementById("fbMessageInput").focus();
-    return;
-  }
-  if (contact) localStorage.setItem("uwed_user_phone", contact);
-
-  trackEvent(
-    "submit_feedback",
-    msg.slice(0, 80),
-    {},
-    {
-      feedback: {
-        rating: STATE.fbRating,
-        phone: contact,
-        message: msg,
-      },
-    }
-  );
-
-  document.getElementById("fbMessageInput").value = "";
-  const st = document.getElementById("fbStatusMsg");
-  st.textContent = T().fbSuccess;
-  st.style.display = "block";
-  setTimeout(() => (st.style.display = "none"), 4000);
 }

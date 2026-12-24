@@ -81,11 +81,11 @@ function renderGpaTab() {
         <div class="panel" style="margin-bottom:8px; padding:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:13.5px; font-weight:800; color:var(--text);">${toNewUz(r.name)}</div>
-              ${r.code ? `<div style="font-size:10.5px; color:#38bdf8; font-weight:700; margin-top:2px;">${r.code}</div>` : ""}
+              <div style="font-size:13.5px; font-weight:800; color:var(--text);">${esc(toNewUz(r.name))}</div>
+              ${r.code ? `<div style="font-size:10.5px; color:#38bdf8; font-weight:700; margin-top:2px;">${esc(r.code)}</div>` : ""}
             </div>
             <span style="font-size:11.5px; font-weight:800; padding:4px 9px; border-radius:8px; background:${gradeBadgeBg}; color:${gradeBadgeColor}; white-space:nowrap;">
-              ${gradeText}
+              ${esc(gradeText)}
             </span>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
@@ -100,7 +100,7 @@ function renderGpaTab() {
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:11px; color:var(--text-muted);">${t.gpaScoreLbl || "Ball:"}</span>
-              <input type="number" min="0" max="100" class="search-input" style="width:70px; padding:6px 8px; text-align:center; font-weight:800;" value="${r.score}" oninput="updateGpaRow(${i}, 'score', this.value)" />
+              <input type="number" min="0" max="100" class="search-input" style="width:70px; padding:6px 8px; text-align:center; font-weight:800;" value="${esc(r.score)}" oninput="updateGpaRow(${i}, 'score', this.value)" />
             </div>
           </div>
         </div>`;
@@ -168,10 +168,10 @@ function recalcGpaSummary() {
               (h) => `
               <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:10px; background:var(--bg-elevated); margin-bottom:5px; font-size:12px;">
                 <div>
-                  <div style="font-weight:800; color:var(--text);">${h.year || "—"} ${h.level ? `· ${h.level}` : ""}</div>
-                  <div style="font-size:11px; color:var(--text-muted);">${h.credits ? `${h.credits} kr.` : ""} ${h.subjects ? `· ${h.subjects} fan` : ""}</div>
+                  <div style="font-weight:800; color:var(--text);">${esc(h.year || "—")} ${esc(h.level ? `· ${h.level}` : "")}</div>
+                  <div style="font-size:11px; color:var(--text-muted);">${esc(h.credits ? `${h.credits} kr.` : "")} ${esc(h.subjects ? `· ${h.subjects} fan` : "")}</div>
                 </div>
-                <span style="font-size:14px; font-weight:800; color:#34d399;">${h.gpa != null ? Number(h.gpa).toFixed(2) : "—"}</span>
+                <span style="font-size:14px; font-weight:800; color:#34d399;">${esc(h.gpa != null ? Number(h.gpa).toFixed(2) : "—")}</span>
               </div>`
             )
             .join("");
@@ -194,8 +194,8 @@ function recalcGpaSummary() {
         semBar.innerHTML = sems
           .map((s) => {
             const act = String(s.code) === String(curSemCode) ? "active" : "";
-            const safeName = String(s.name || s.code).replace(/'/g, "\\'");
-            return `<button class="pill pill-sm ${act}" onclick="switchHemisSemester('${s.code}','${safeName}')">${s.name || s.code}${s.year ? ` · ${s.year}` : ""}</button>`;
+            const safeName = String(s.name || s.code);
+            return `<button class="pill pill-sm ${act}" onclick="switchHemisSemester(${jsArg(s.code)},${jsArg(safeName)})">${esc(s.name || s.code)}${esc(s.year ? ` · ${s.year}` : "")}</button>`;
           })
           .join("");
       } else {
@@ -222,10 +222,10 @@ function recalcGpaSummary() {
             (ex) => `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border-radius:10px; background:var(--bg-elevated); margin-bottom:5px; font-size:12px;">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:700; color:var(--text);">${toNewUz(ex.subject || "—")}</div>
-                <div style="font-size:11px; color:var(--text-muted);">${[ex.type || ex.exam_type, ex.room || ex.auditorium, ex.teacher].filter(Boolean).join(" · ")}</div>
+                <div style="font-weight:700; color:var(--text);">${esc(toNewUz(ex.subject || "—"))}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${esc([ex.type || ex.exam_type, ex.room || ex.auditorium, ex.teacher].filter(Boolean).join(" · "))}</div>
               </div>
-              <div style="text-align:right; flex-shrink:0; font-size:11px; font-weight:800; color:#38bdf8;">${ex.date || ""}<br/>${ex.time || ""}</div>
+              <div style="text-align:right; flex-shrink:0; font-size:11px; font-weight:800; color:#38bdf8;">${esc(ex.date || "")}<br/>${esc(ex.time || "")}</div>
             </div>`
           )
           .join("");
@@ -235,7 +235,7 @@ function recalcGpaSummary() {
         const fmtNum = (n) => (n != null && !isNaN(Number(n)) ? Number(n).toLocaleString("ru-RU") : "—");
         exHtml += `
           <div style="margin-top:${exams.length ? "10px" : "0"}; padding:9px 11px; border-radius:10px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.22); font-size:12px;">
-            <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">💳 ${isRu ? "Контракт (HEMIS)" : "Kontrakt (HEMIS)"}${contract.edu_year ? ` · ${contract.edu_year}` : ""}</div>
+            <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">💳 ${isRu ? "Контракт (HEMIS)" : "Kontrakt (HEMIS)"}${esc(contract.edu_year ? ` · ${contract.edu_year}` : "")}</div>
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; color:var(--text-sec);">
               <span>${isRu ? "Сумма" : "Summa"}: <b style="color:var(--text);">${fmtNum(cTotal)}</b></span>
               <span>${isRu ? "Оплачено" : "Tõlangan"}: <b style="color:#34d399;">${fmtNum(contract.paid)}</b></span>
@@ -256,13 +256,13 @@ function recalcGpaSummary() {
 
   if (badgeWrap) {
     if (gpaNum >= 4.90) {
-      badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-alo">${t.gpaHonorAlo || "🌟 A'lochi (Stipendiya 5.0)"}</span>`;
+      badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-alo">${esc(t.gpaHonorAlo || "🌟 A'lochi (Stipendiya 5.0)")}</span>`;
     } else if (gpaNum >= 4.00) {
-      badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-good">${t.gpaHonorGood || "🎖 Yaxshi (Stipendiya 4.0+)"}</span>`;
+      badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-good">${esc(t.gpaHonorGood || "🎖 Yaxshi (Stipendiya 4.0+)")}</span>`;
     } else if (gpaNum >= 3.00) {
       badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-warn">${t.gpaHonorWarn || "📘 Qoniqarli"}</span>`;
     } else {
-      badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-warn" style="color:#fb7185; border-color:#fb7185;">${t.gpaHonorFail || "⚠️ Akademik qarz (<60 ball)"}</span>`;
+      badgeWrap.innerHTML = `<span class="gpa-honor-badge honor-warn" style="color:#fb7185; border-color:#fb7185;">${esc(t.gpaHonorFail || "⚠️ Akademik qarz (<60 ball)")}</span>`;
     }
   }
   const profGpa = document.getElementById("profGpaVal");
@@ -322,11 +322,7 @@ async function importFromHemis() {
   } catch (_) {}
 
   try {
-    const res = await fetch("/api/uwed?action=hemis_login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ login, password }),
-    }).then((r) => r.json());
+    const res = await api("/api/uwed?action=hemis_login", { body: { login, password } });
     document.getElementById("hemisPassInp").value = "";
     if (res && res.ok && Array.isArray(res.subjects) && res.subjects.length) {
       localStorage.setItem("uwed_hemis_login_id", login);
@@ -389,11 +385,7 @@ async function refreshHemisSession() {
   }
   if (stEl) stEl.textContent = isRu ? "⏳ Обновляем данные из student.uwed.uz..." : "⏳ student.uwed.uz dan yangilanmoqda...";
   try {
-    const res = await fetch("/api/uwed?action=hemis_refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, semester: localStorage.getItem("uwed_hemis_cur_sem") || "" }),
-    }).then((r) => r.json());
+    const res = await api("/api/uwed?action=hemis_refresh", { body: { token, semester: localStorage.getItem("uwed_hemis_cur_sem") || "" } });
     if (res && res.ok) {
       applyHemisResponse(res);
       if (stEl) stEl.textContent = isRu ? "✅ Данные HEMIS обновлены!" : "✅ HEMIS ma'lumotlari yangilandi!";
@@ -465,24 +457,24 @@ function renderHemisCabinetPanes() {
       }
       const subjRows = Array.from(bySubj.entries())
         .sort((a, b) => b[1] - a[1])
-        .map(([sn, hrs]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;"><span style="color:var(--text);">${toNewUz(sn)}</span><b style="color:${hrs >= 8 ? "#e11d48" : "#d97706"};">${hrs} ${isRu ? "ч." : "s."}</b></div>`)
+        .map(([sn, hrs]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;"><span style="color:var(--text);">${esc(toNewUz(sn))}</span><b style="color:${hrs >= 8 ? "#e11d48" : "#d97706"};">${hrs} ${isRu ? "ч." : "s."}</b></div>`)
         .join("");
       const recRows = recs
         .slice(0, 35)
         .map((r) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:var(--bg-elevated);margin-bottom:5px;font-size:12px;">
             <div style="min-width:0;flex:1;">
-              <div style="font-weight:700;color:var(--text);">${toNewUz(r.subject || "—")}</div>
-              <div style="font-size:11px;color:var(--text-muted);">${[r.date, r.time, r.type, r.teacher].filter(Boolean).join(" · ")}</div>
+              <div style="font-weight:700;color:var(--text);">${esc(toNewUz(r.subject || "—"))}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${esc([r.date, r.time, r.type, r.teacher].filter(Boolean).join(" · "))}</div>
             </div>
-            <span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:${r.excused ? "rgba(245,158,11,0.16)" : "rgba(244,63,94,0.16)"};color:${r.excused ? "#d97706" : "#e11d48"};">${r.hours}ч ${r.excused ? (isRu ? "Уваж." : "Sababli") : "NB"}</span>
+            <span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:${r.excused ? "rgba(245,158,11,0.16)" : "rgba(244,63,94,0.16)"};color:${r.excused ? "#d97706" : "#e11d48"};">${esc(r.hours)}ч ${r.excused ? (isRu ? "Уваж." : "Sababli") : "NB"}</span>
           </div>`)
         .join("");
       nbPane.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
-          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:var(--text);">${att.total_hours || 0}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Всего NB" : "Jami NB"}</div></div>
-          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#e11d48;">${att.unexcused_hours || 0}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Неуваж." : "Sababsiz"}</div></div>
-          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#059669;">${att.excused_hours || 0}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Уважит." : "Sababli"}</div></div>
+          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:var(--text);">${esc(att.total_hours || 0)}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Всего NB" : "Jami NB"}</div></div>
+          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#e11d48;">${esc(att.unexcused_hours || 0)}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Неуваж." : "Sababsiz"}</div></div>
+          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#059669;">${esc(att.excused_hours || 0)}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Уважит." : "Sababli"}</div></div>
         </div>
         ${subjRows ? `<div class="panel" style="margin-bottom:10px;"><div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">📚 ${isRu ? "Пропуски по предметам" : "Fanlar bo'yicha NB"}</div>${subjRows}</div>` : ""}
         <div class="panel"><div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">📅 ${isRu ? "История пропусков" : "NB tarixi"} (${recs.length})</div>${recRows || `<div style="font-size:12px;color:#059669;">🎉 ${isRu ? "Пропусков нет!" : "NB yo'q!"}</div>`}</div>`;
@@ -499,10 +491,10 @@ function renderHemisCabinetPanes() {
             (ex) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-elevated);margin-bottom:6px;font-size:12.5px;">
               <div style="min-width:0;flex:1;">
-                <div style="font-weight:800;color:var(--text);">${toNewUz(ex.subject || "—")}</div>
-                <div style="font-size:11px;color:var(--text-muted);">${[ex.type || ex.exam_type, ex.room || ex.auditorium ? `🚪 ${ex.room || ex.auditorium}` : "", ex.teacher].filter(Boolean).join(" · ")}</div>
+                <div style="font-weight:800;color:var(--text);">${esc(toNewUz(ex.subject || "—"))}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${esc([ex.type || ex.exam_type, ex.room || ex.auditorium ? `🚪 ${ex.room || ex.auditorium}` : "", ex.teacher].filter(Boolean).join(" · "))}</div>
               </div>
-              <div style="text-align:right;flex-shrink:0;font-size:11.5px;font-weight:800;color:#0284c7;">${ex.date || "—"}<br/>${ex.time || ""}</div>
+              <div style="text-align:right;flex-shrink:0;font-size:11.5px;font-weight:800;color:#0284c7;">${esc(ex.date || "—")}<br/>${esc(ex.time || "")}</div>
             </div>`
           )
           .join("")}</div>`
@@ -517,13 +509,13 @@ function renderHemisCabinetPanes() {
     const fmtN = (n) => (n != null && !isNaN(Number(n)) ? Number(n).toLocaleString("ru-RU") : "—");
     const contractHtml = c
       ? `<div class="panel" style="margin-bottom:10px;border-color:rgba(2,132,199,0.35);">
-          <div style="font-size:13px;font-weight:800;color:#0284c7;margin-bottom:8px;">💳 ${isRu ? "Контракт" : "Kontrakt"}${c.edu_year ? ` · ${c.edu_year}` : ""}</div>
+          <div style="font-size:13px;font-weight:800;color:#0284c7;margin-bottom:8px;">💳 ${isRu ? "Контракт" : "Kontrakt"}${esc(c.edu_year ? ` · ${c.edu_year}` : "")}</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
-            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;">${fmtN(c.total ?? c.summa)}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Сумма" : "Summa"}</div></div>
-            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:#059669;">${fmtN(c.paid)}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Оплачено" : "To'langan"}</div></div>
-            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:${c.debt ? "#e11d48" : "#059669"};">${fmtN(c.debt)}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Долг" : "Qarz"}</div></div>
+            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;">${esc(fmtN(c.total ?? c.summa))}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Сумма" : "Summa"}</div></div>
+            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:#059669;">${esc(fmtN(c.paid))}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Оплачено" : "To'langan"}</div></div>
+            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:${c.debt ? "#e11d48" : "#059669"};">${esc(fmtN(c.debt))}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Долг" : "Qarz"}</div></div>
           </div>
-          ${c.pdf_url ? `<a href="${c.pdf_url}" target="_blank" rel="noopener" class="btn-sm" style="display:block;text-align:center;margin-top:8px;text-decoration:none;">📄 ${isRu ? "Скачать договор PDF" : "Shartnoma PDF"}</a>` : ""}
+          ${c.pdf_url ? `<a href="${safeHref(c.pdf_url)}" target="_blank" rel="noopener" class="btn-sm" style="display:block;text-align:center;margin-top:8px;text-decoration:none;">📄 ${isRu ? "Скачать договор PDF" : "Shartnoma PDF"}</a>` : ""}
         </div>`
       : `<div class="panel" style="margin-bottom:10px;font-size:12px;color:var(--text-muted);">💳 ${isRu ? "Данные контракта отсутствуют (возможно, грант или HEMIS не подключён)." : "Kontrakt ma'lumotlari yo'q."}</div>`;
     const docsHtml = docs.length
@@ -532,10 +524,10 @@ function renderHemisCabinetPanes() {
             (d) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:var(--bg-elevated);margin-bottom:5px;font-size:12px;">
               <div style="min-width:0;flex:1;">
-                <div style="font-weight:700;color:var(--text);">${toNewUz(d.name)}</div>
-                <div style="font-size:11px;color:var(--text-muted);">${[d.type, d.number ? `#${d.number}` : "", d.date].filter(Boolean).join(" · ")}</div>
+                <div style="font-weight:700;color:var(--text);">${esc(toNewUz(d.name))}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${esc([d.type, d.number ? `#${d.number}` : "", d.date].filter(Boolean).join(" · "))}</div>
               </div>
-              ${d.file ? `<a href="${d.file}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;">⬇️</a>` : ""}
+              ${d.file ? `<a href="${safeHref(d.file)}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;">⬇️</a>` : ""}
             </div>`
           )
           .join("")}</div>`
@@ -547,34 +539,25 @@ function renderHemisCabinetPanes() {
 async function syncHemisToBot(res, periodLabel) {
   const u = getCurrentUser();
   if (!u || !/^\d+$/.test(String(u.id || ""))) return;
-  await fetch("/api/telemetry?action=sync_hemis", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
+  await api("/api/telemetry?action=sync_hemis", { body: {
+    action: "sync_hemis",
+    hemis: {
+      full_name: (res.me && res.me.full_name) || "",
+      student_id: (res.me && res.me.student_id) || "",
+      group: (res.me && res.me.group) || "",
+      faculty: (res.me && res.me.faculty) || "",
+      level: (res.me && res.me.level) || "",
+      gpa: res.gpa != null ? res.gpa : null,
+      period: periodLabel || "",
+      gpa_list: res.gpa_list || [],
+      attendance: res.attendance || null,
+      exams: res.exams || [],
+      contract: res.contract || null,
+      documents: res.documents || [],
+      performance: res.performance || [],
+      subjects: res.subjects || [],
     },
-    body: JSON.stringify({
-      action: "sync_hemis",
-      user: u,
-      initData: tg && tg.initData ? tg.initData : "",
-      hemis: {
-        full_name: (res.me && res.me.full_name) || "",
-        student_id: (res.me && res.me.student_id) || "",
-        group: (res.me && res.me.group) || "",
-        faculty: (res.me && res.me.faculty) || "",
-        level: (res.me && res.me.level) || "",
-        gpa: res.gpa != null ? res.gpa : null,
-        period: periodLabel || "",
-        gpa_list: res.gpa_list || [],
-        attendance: res.attendance || null,
-        exams: res.exams || [],
-        contract: res.contract || null,
-        documents: res.documents || [],
-        performance: res.performance || [],
-        subjects: res.subjects || [],
-      },
-    }),
-  }).catch(() => {});
+  } }).catch(() => {});
 }
 
 async function switchHemisSemester(semCode, semName) {
@@ -587,11 +570,7 @@ async function switchHemisSemester(semCode, semName) {
   }
   showToast(isRu ? `⏳ Загружаем ${semName}...` : `⏳ ${semName} yuklanmoqda...`);
   try {
-    const res = await fetch("/api/uwed?action=hemis_semester", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, semester: semCode }),
-    }).then((r) => r.json());
+    const res = await api("/api/uwed?action=hemis_semester", { body: { token, semester: semCode } });
     if (res && res.ok && Array.isArray(res.subjects) && res.subjects.length) {
       gpaSubjects = res.subjects;
       localStorage.setItem("uwed_hemis_cur_sem", String(semCode));

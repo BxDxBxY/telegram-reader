@@ -85,10 +85,7 @@ async function setLang(lang) {
   if (document.getElementById("detailModal").classList.contains("open") && STATE.modalContext) {
     if (STATE.modalContext.kind === "TEACHER" || STATE.modalContext.kind === "STUDENT") {
       try {
-        const res = await fetch(
-          `/api/uwed?action=events&lang=${encodeURIComponent(lang)}&type=${STATE.modalContext.kind}&id=${encodeURIComponent(STATE.modalContext.id)}`
-        );
-        const data = await res.json();
+        const data = await api(`/api/uwed?action=events&lang=${encodeURIComponent(lang)}&type=${STATE.modalContext.kind}&id=${encodeURIComponent(STATE.modalContext.id)}`);
         if (Array.isArray(data.data)) {
           STATE.modalContext.events = data.data;
           renderModalContent();
@@ -97,10 +94,7 @@ async function setLang(lang) {
     } else if (STATE.modalContext.kind === "ROOM") {
       try {
         const rid = STATE.modalContext.id;
-        const res = await fetch(
-          `/api/uwed?action=batch_room_events&ids=${encodeURIComponent(rid)}&lang=${encodeURIComponent(lang)}`
-        );
-        const data = await res.json();
+        const data = await api(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(rid)}&lang=${encodeURIComponent(lang)}`);
         if (data.success && data.events && Array.isArray(data.events[rid])) {
           STATE.eventsByRoom[rid] = data.events[rid];
           renderModalContent();
@@ -283,6 +277,8 @@ function applyTranslations() {
   // Feedback
   setTxt("fbTitle", t.fbTitle);
   setTxt("fbSubtitle", t.fbSubtitle);
+  setTxt("fbCatLbl", t.fbCatLbl);
+  setTxt("myTicketsTitle", t.myTicketsTitle);
   setTxt("fbRateLbl", t.fbRateLbl);
   setTxt("fbPhoneLbl", t.fbPhoneLbl);
   setTxt("fbMsgLbl", t.fbMsgLbl);
@@ -411,6 +407,7 @@ function applyTranslations() {
   if (STATE.tab === "gpa") renderGpaTab();
   if (STATE.tab === "profile") renderProfileTab();
   if (STATE.tab === "lf") renderLfItems();
+  if (STATE.tab === "feedback") { renderFbCategories(); renderMyTickets(); }
   if (STATE.tab === "moodle") {
     const saved = localStorage.getItem("uwed_moodle_cache");
     if (saved) {

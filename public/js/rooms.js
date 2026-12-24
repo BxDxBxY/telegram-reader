@@ -170,14 +170,12 @@ async function overlaySpecialsIntoRooms() {
   }
 }
 
-// Module-scope JSON fetch (fetchJson is local to the loader); used by the
-// specials overlay and the exams tab.
-async function apiJson(url, tries = 2) {
-  for (let i = 0; i < tries; i++) {
-    try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (_) {}
-    await new Promise((res) => setTimeout(res, 350));
-  }
-  return null;
+/** Optional data: null instead of an exception. */
+function apiJson(url) {
+  return api(url).catch((e) => {
+    console.warn("not loaded:", url, e.code || e.message);
+    return null;
+  });
 }
 
 function getRoomDayEvents(roomId, day) {
@@ -231,20 +229,14 @@ function getFilteredRoomsForState() {
   return candidates;
 }
 
-function formatCrowdTagHtml(rName) {
-  const t = T();
+const CROWD_STATUSES = { open: ["crowd-open", "crowdOpen"], busy_students: ["crowd-busy", "crowdBusy"], locked: ["crowd-locked", "crowdLocked"] };
+
+function formatCrowdTagHtml(rName, withAge = false) {
   const rep = STATE.roomReports[rName];
-  if (!rep) return "";
-  if (rep.status === "open") {
-    return `<div class="crowd-tag crowd-open">${t.crowdOpen}</div>`;
-  }
-  if (rep.status === "busy_students") {
-    return `<div class="crowd-tag crowd-busy">${t.crowdBusy}</div>`;
-  }
-  if (rep.status === "locked") {
-    return `<div class="crowd-tag crowd-locked">${t.crowdLocked}</div>`;
-  }
-  return "";
+  const kind = rep && CROWD_STATUSES[rep.status];
+  if (!kind || (rep.expires_at && rep.expires_at < Date.now())) return "";
+  const age = withAge ? ` · ${T().crowdAge(Math.max(0, Math.round((Date.now() - rep.updated_ms) / 60000)), rep.confirmations || 1)}` : "";
+  return `<div class="crowd-tag ${kind[0]}">${T()[kind[1]]}${age}</div>`;
 }
 
 function toggleRoomTypeFilter(typeCode) {
@@ -346,14 +338,14 @@ function renderRoomsTab() {
           .map(({ r, isFree, isBest }) => {
             const cls = !isFree ? "busy" : isBest ? "best" : "";
             const prefix = !isFree ? "🔴 " : isBest ? "🔥 " : "🟢 ";
-            return `<span class="floor-room-chip ${cls}" onclick="openRoomModal('${r.id}')">${prefix}${r.name}</span>`;
+            return `<span class="floor-room-chip ${cls}" onclick="openRoomModal(${jsArg(r.id)})">${prefix}${esc(r.name)}</span>`;
           })
           .join("");
         return `
           <div class="floor-group-card">
             <div class="floor-group-head">
-              <span>🏢 ${flLbl}</span>
-              <span style="color:#34d399; font-size:11.5px;">🟢 ${g.free} / ${g.list.length}</span>
+              <span>🏢 ${esc(flLbl)}</span>
+              <span style="color:#34d399; font-size:11.5px;">🟢 ${esc(g.free)} / ${esc(g.list.length)}</span>
             </div>
             <div class="floor-room-chips">${chips}</div>
           </div>`;
@@ -385,16 +377,16 @@ function renderRoomsTab() {
         const bestStyle = isBest ? "box-shadow: 0 6px 20px -6px rgba(16,185,129,0.28); border-color: rgba(16,185,129,0.35);" : "";
         const badgeTxt = isBest ? `🔥 ${t.freeBadge}` : t.freeBadge;
         return `
-          <div class="room-card is-free" style="${bestStyle}" onclick="openRoomModal('${r.id}')">
+          <div class="room-card is-free" style="${bestStyle}" onclick="openRoomModal(${jsArg(r.id)})">
             <div>
               <div class="room-head">
-                <span class="room-code" style="font-size:19px;">${r.name}</span>
-                <span class="badge badge-free">${badgeTxt}</span>
+                <span class="room-code" style="font-size:19px;">${esc(r.name)}</span>
+                <span class="badge badge-free">${esc(badgeTxt)}</span>
               </div>
-              <div class="room-specs">${specs}</div>
+              <div class="room-specs">${esc(specs)}</div>
             </div>
             <div>
-              <div class="room-foot free-note" style="font-size:12.5px;">🟢 ${until}</div>
+              <div class="room-foot free-note" style="font-size:12.5px;">🟢 ${esc(until)}</div>
               ${dotsHtml}
               ${crowdHtml}
             </div>
@@ -405,20 +397,20 @@ function renderRoomsTab() {
         const instr = toNewUz(ev.i || "");
         const k = classKind(ev);
         const headBadge = k.isExam
-          ? `<span class="badge kbadge-exam">📝 ${k.label}</span>`
+          ? `<span class="badge kbadge-exam">📝 ${esc(k.label)}</span>`
           : `<span class="badge badge-busy">${t.busyBadge}</span>`;
-        const topic = (ev.ln && ev.ln !== ev.t) ? `<div class="slot-topic">📖 ${toNewUz(ev.ln)}</div>` : "";
+        const topic = (ev.ln && ev.ln !== ev.t) ? `<div class="slot-topic">📖 ${esc(toNewUz(ev.ln))}</div>` : "";
         return `
-          <div class="room-card is-busy ${k.isExam ? "is-exam" : ""}" style="opacity: 0.9;" onclick="openRoomModal('${r.id}')">
+          <div class="room-card is-busy ${k.isExam ? "is-exam" : ""}" style="opacity: 0.9;" onclick="openRoomModal(${jsArg(r.id)})">
             <div>
               <div class="room-head">
-                <span class="room-code" style="font-size:18px;">${r.name}</span>
+                <span class="room-code" style="font-size:18px;">${esc(r.name)}</span>
                 ${headBadge}
               </div>
-              <div class="room-specs">${specs}</div>
+              <div class="room-specs">${esc(specs)}</div>
             </div>
             <div>
-              <div class="room-foot"><b>${subj}</b>${instr ? " · " + instr : ""}</div>
+              <div class="room-foot"><b>${esc(subj)}</b>${esc(instr ? " · " + instr : "")}</div>
               ${topic}
               ${kindBadges(ev)}
               ${dotsHtml}
@@ -437,53 +429,49 @@ async function refreshCurrentFloorLive() {
   const candidates = getFilteredRoomsForState().slice(0, 28);
   if (!candidates.length) return;
 
-  badge.textContent = "SYNC...";
+  badge.textContent = "SYNC…";
   try {
     const ids = candidates.map((r) => r.id).join(",");
-    const [res] = await Promise.all([
-      fetch(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(ids)}&lang=${encodeURIComponent(STATE.lang)}`),
+    const [data, online] = await Promise.all([
+      api(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(ids)}&lang=${encodeURIComponent(STATE.lang)}`),
       loadPublicCampusState(),
     ]);
-    const data = await res.json();
-    if (data.success && data.events) {
-      for (const [rid, evList] of Object.entries(data.events)) {
-        if (Array.isArray(evList)) STATE.eventsByRoom[rid] = evList;
-      }
-      renderHomeDashboard();
-      renderRoomsTab();
-      badge.textContent = "LIVE ✓";
-      setTimeout(() => (badge.textContent = T().liveSync), 2200);
-    } else {
-      badge.textContent = T().liveSync;
+    if (STATE.isBlocked || STATE.isMaintenanceBlocked) return;
+    STATE.serverReachable = online;
+    for (const [rid, evList] of Object.entries(data.events || {})) {
+      if (Array.isArray(evList)) STATE.eventsByRoom[rid] = evList;
     }
-  } catch (_) {
+    applyTranslations();
+    renderStatusNotice();
+    badge.textContent = "LIVE ✓";
+  } catch (e) {
+    showToast(`⚠️ ${apiErrorText(e)}`);
     badge.textContent = T().liveSync;
+    return;
   }
+  setTimeout(() => (badge.textContent = T().liveSync), 2200);
 }
 
 /* Crowd-sourced Room Status Reporting */
 async function reportRoomCrowdStatus(roomName, status) {
   haptic("medium");
-  const currentRep = STATE.roomReports[roomName];
-  const nextStatus = currentRep && currentRep.status === status ? "clear" : status;
+  const before = STATE.roomReports[roomName];
+  const nextStatus = before && before.status === status && before.mine ? "clear" : status;
+  const redraw = () => { renderModalContent(); renderRoomsTab(); renderHomeDashboard(); };
 
-  if (nextStatus === "clear") {
-    delete STATE.roomReports[roomName];
-  } else {
-    STATE.roomReports[roomName] = {
-      room: roomName,
-      status: nextStatus,
-      updated_ms: Date.now(),
-    };
+  // Show the change at once, then replace it with what the server has stored.
+  if (nextStatus === "clear") delete STATE.roomReports[roomName];
+  else STATE.roomReports[roomName] = { room: roomName, status: nextStatus, updated_ms: Date.now(), confirmations: before && before.status === status ? before.confirmations || 1 : 1, mine: true };
+  redraw();
+  try {
+    const res = await api("/api/telemetry", { body: { action: "report_room_status", detail: `${roomName}:${nextStatus}`, room_report: { room: roomName, status: nextStatus } } });
+    if (!res.success) throw new ApiError(res.error === "too_many_requests" ? "busy" : "server");
+    STATE.roomReports = res.room_reports || {};
+    showToast(nextStatus === "clear" ? T().crowdCleared : T().crowdThanks);
+  } catch (e) {
+    if (before) STATE.roomReports[roomName] = before;
+    else delete STATE.roomReports[roomName];
+    showToast(`⚠️ ${apiErrorText(e)}`);
   }
-  renderModalContent();
-  renderRoomsTab();
-  renderHomeDashboard();
-
-  trackEvent(
-    "report_room_status",
-    `${roomName}:${nextStatus}`,
-    {},
-    { room_report: { room: roomName, status: nextStatus } }
-  );
+  redraw();
 }

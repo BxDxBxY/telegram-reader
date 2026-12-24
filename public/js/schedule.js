@@ -2,9 +2,7 @@
 async function sendScheduleToBot(period = "weekly") {
   haptic("medium");
   const ctx = STATE.modalContext;
-  if (!ctx) return;
-  const t = T();
-  const u = getCurrentUser();
+  if (!ctx) return exportPinnedProfileIcs(period); // opened from the profile calendar
   const btnId = period === "daily" ? "btnDlDaily" : period === "monthly" ? "btnDlMonthly" : "btnDlWeekly";
   const btnEl = document.getElementById(btnId);
   const origTxt = btnEl ? btnEl.textContent : "";
@@ -23,38 +21,21 @@ async function sendScheduleToBot(period = "weekly") {
     }));
   }
 
-  try {
-    const res = await fetch("/api/telemetry", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(tg && tg.initData ? { "X-Tg-Init-Data": tg.initData } : {}),
-      },
-      body: JSON.stringify({
-        action: "send_schedule_to_bot",
-        user: u,
-        initData: tg && tg.initData ? tg.initData : "",
-        period,
-        title: ctx.title,
-        date: ctx.selectedDateStr || STATE.selectedDateStr,
-        events: evList,
-        lang: STATE.lang,
-      }),
-    }).then((r) => r.json());
+  const done = await exportToBot({ period, title: ctx.title, date: ctx.selectedDateStr || STATE.selectedDateStr, events: evList });
+  if (btnEl) btnEl.textContent = origTxt;
+  if (done && tg && typeof tg.showAlert === "function") tg.showAlert(done);
+  else if (done) showToast(done);
+}
 
-    if (btnEl) btnEl.textContent = origTxt;
-    if (res && res.success) {
-      const msg = res.empty
-        ? (STATE.lang === "ru" ? "На выбранный период занятий не найдено." : "Tanlangan davr uçun darslar topilmadi.")
-        : t.sentToBotAlert;
-      if (tg && typeof tg.showAlert === "function") {
-        tg.showAlert(msg);
-      } else {
-        showToast(msg);
-      }
-    }
-  } catch (_) {
-    if (btnEl) btnEl.textContent = origTxt;
+/** Send an .ics file to the user's chat. Returns the message to show. */
+async function exportToBot({ period, title, date, events }) {
+  if (!hasTelegramIdentity()) return T().needTelegram;
+  try {
+    const res = await api("/api/telemetry", { body: { action: "send_schedule_to_bot", period, title, date, events, lang: STATE.lang } });
+    if (!res.success) return T().botCantWrite;
+    return res.empty ? T().exportEmpty : T().sentToBotAlert;
+  } catch (e) {
+    return `⚠️ ${apiErrorText(e)}`;
   }
 }
 
@@ -80,10 +61,7 @@ async function onModalDatePick(dateStr) {
 
   if (STATE.modalContext.kind === "TEACHER" || STATE.modalContext.kind === "STUDENT") {
     try {
-      const res = await fetch(
-        `/api/uwed?action=events&type=${STATE.modalContext.kind}&id=${encodeURIComponent(STATE.modalContext.id)}&date=${encodeURIComponent(dateStr)}&lang=${encodeURIComponent(STATE.lang)}`
-      );
-      const data = await res.json();
+      const data = await api(`/api/uwed?action=events&type=${STATE.modalContext.kind}&id=${encodeURIComponent(STATE.modalContext.id)}&date=${encodeURIComponent(dateStr)}&lang=${encodeURIComponent(STATE.lang)}`);
       if (Array.isArray(data.data)) {
         STATE.modalContext.events = data.data;
       }
@@ -126,8 +104,7 @@ async function openRoomModal(roomId) {
   renderModalContent();
 
   try {
-    const res = await fetch(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(roomId)}&lang=${encodeURIComponent(STATE.lang)}`);
-    const data = await res.json();
+    const data = await api(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(roomId)}&lang=${encodeURIComponent(STATE.lang)}`);
     if (data.success && data.events && Array.isArray(data.events[roomId])) {
       STATE.eventsByRoom[roomId] = data.events[roomId];
       if (STATE.modalContext && STATE.modalContext.id === roomId) renderModalContent();
@@ -219,10 +196,7 @@ async function openPersonModal(type, id, title) {
   renderModalContent();
 
   try {
-    const res = await fetch(
-      `/api/uwed?action=events&type=${type}&id=${encodeURIComponent(id)}&date=${encodeURIComponent(dateForDay)}&lang=${encodeURIComponent(STATE.lang)}`
-    );
-    const data = await res.json();
+    const data = await api(`/api/uwed?action=events&type=${type}&id=${encodeURIComponent(id)}&date=${encodeURIComponent(dateForDay)}&lang=${encodeURIComponent(STATE.lang)}`);
     let evList = Array.isArray(data.data) ? data.data : [];
     if (evList.length === 0 && (id.startsWith("grp:") || type === "STUDENT")) {
       // Instant client fallback: match group schedule from local snapshot
@@ -402,14 +376,14 @@ function openClassDetailModal(ev, slotObj, fallbackRoom = "") {
 
   const badges = [];
   if (pairNum) {
-    badges.push(`<span class="badge" style="background:rgba(56,189,248,0.2);color:#38bdf8;">⏰ ${pairNum}-${isRu ? "я пара" : (isEn ? "pair" : "juftlik")} (${timeStr})</span>`);
+    badges.push(`<span class="badge" style="background:rgba(56,189,248,0.2);color:#38bdf8;">⏰ ${esc(pairNum)}-${isRu ? "я пара" : (isEn ? "pair" : "juftlik")} (${timeStr})</span>`);
   }
   if (studyType) {
     const isMid = String(studyType).toUpperCase() === "MIDTERM";
-    badges.push(`<span class="badge" style="background:${isMid ? "rgba(244,63,94,0.22)" : "rgba(16,185,129,0.2)"};color:${isMid ? "#fb7185" : "#34d399"};">${studyType}</span>`);
+    badges.push(`<span class="badge" style="background:${isMid ? "rgba(244,63,94,0.22)" : "rgba(16,185,129,0.2)"};color:${isMid ? "#fb7185" : "#34d399"};">${esc(studyType)}</span>`);
   }
   if (code) {
-    badges.push(`<span class="badge" style="background:rgba(139,92,246,0.2);color:#c4b5fd;">#${code}</span>`);
+    badges.push(`<span class="badge" style="background:rgba(139,92,246,0.2);color:#c4b5fd;">#${esc(code)}</span>`);
   }
   document.getElementById("cdBadgeRow").innerHTML = badges.join("");
   document.getElementById("cdTitle").textContent = title;
@@ -432,21 +406,21 @@ function openClassDetailModal(ev, slotObj, fallbackRoom = "") {
   const rows = [];
   if (roomName) {
     const rSpecs = matchedRoom ? ` · ${matchedRoom.floor || "?"} ${isRu ? "эт." : "qavat"} · ${matchedRoom.capacity || 30} ${isRu ? "мест" : "õrin"}` : "";
-    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "АУДИТОРИЯ" : "AUDITORIYA"}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">🚪 ${roomName}${rSpecs}</div></div>${matchedRoom ? `<button class="btn-sm" onclick="closeClassDetailModal();openRoomModal('${matchedRoom.id}')">${isRu ? "Открыть →" : "Oçiş →"}</button>` : ""}</div>`);
+    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "АУДИТОРИЯ" : "AUDITORIYA"}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">🚪 ${esc(roomName)}${esc(rSpecs)}</div></div>${matchedRoom ? `<button class="btn-sm" onclick="closeClassDetailModal();openRoomModal(${jsArg(matchedRoom.id)})">${isRu ? "Открыть →" : "Oçiş →"}</button>` : ""}</div>`);
   }
   if (instructor) {
-    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "ПРЕПОДАВАТЕЛЬ" : "ÕQITUVÇI"}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">👨‍🏫 ${instructor}</div></div>${matchedTeacher ? `<button class="btn-sm" onclick="closeClassDetailModal();openPersonModal('TEACHER','${matchedTeacher.id}','${String(matchedTeacher.full_name || instructor).replace(/'/g, "")}')">${isRu ? "Радар →" : "Radar →"}</button>` : ""}</div>`);
+    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "ПРЕПОДАВАТЕЛЬ" : "ÕQITUVÇI"}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">👨‍🏫 ${esc(instructor)}</div></div>${matchedTeacher ? `<button class="btn-sm" onclick="closeClassDetailModal();openPersonModal('TEACHER',${jsArg(matchedTeacher.id)},${jsArg(String(matchedTeacher.full_name || instructor).replace(/'/g, ""))})">${isRu ? "Радар →" : "Radar →"}</button>` : ""}</div>`);
   }
   if (groups || stream) {
-    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;"><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "ГРУППЫ / ПОТОК" : "GURUHLAR / OQIM"}</div><div style="font-size:13px;font-weight:700;margin-top:2px;">👥 ${[groups, stream].filter(Boolean).join(" · ")}</div></div>`);
+    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;"><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "ГРУППЫ / ПОТОК" : "GURUHLAR / OQIM"}</div><div style="font-size:13px;font-weight:700;margin-top:2px;">👥 ${esc([groups, stream].filter(Boolean).join(" · "))}</div></div>`);
   }
   document.getElementById("cdMetaGrid").innerHTML = rows.join("");
 
   const actions = [];
   if (matchedRoom) {
-    actions.push(`<button class="btn-sm" style="flex:1;padding:9px;" onclick="closeClassDetailModal();openRoomModal('${matchedRoom.id}')">🚪 ${roomName}</button>`);
+    actions.push(`<button class="btn-sm" style="flex:1;padding:9px;" onclick="closeClassDetailModal();openRoomModal(${jsArg(matchedRoom.id)})">🚪 ${esc(roomName)}</button>`);
   }
-  actions.push(`<button class="btn-sm" style="flex:1;padding:9px;background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.4);color:#6ee7b7;" onclick="closeClassDetailModal();exportScheduleToBot('daily')">📅 ${isRu ? "В календарь (.ics)" : "Kalendarga (.ics)"}</button>`);
+  actions.push(`<button class="btn-sm" style="flex:1;padding:9px;background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.4);color:#6ee7b7;" onclick="closeClassDetailModal();sendScheduleToBot('daily')">📅 ${isRu ? "В календарь (.ics)" : "Kalendarga (.ics)"}</button>`);
   document.getElementById("cdActionsRow").innerHTML = actions.join("");
 
   // Render HEMIS Attendance (NB) status for this class & date
@@ -502,14 +476,14 @@ function renderClassAttendanceCard(classTitle, instructor, slotObj, attBox) {
 
   const statusBadge = onDateRec
     ? onDateRec.excused
-      ? `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,0.18);color:#d97706;">🟡 ${isRu ? `Уважит. NB (${onDateRec.hours}ч)` : `Sababli NB (${onDateRec.hours}s)`}</span>`
-      : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(244,63,94,0.18);color:#e11d48;">❌ ${isRu ? `Отмечен NB (${onDateRec.hours}ч)` : `NB qo'yilgan (${onDateRec.hours}s)`}</span>`
-    : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(16,185,129,0.16);color:#059669;">✅ ${isRu ? `На ${selDate.slice(5)} NB нет` : `${selDate.slice(5)} kuni NB yo'q`}</span>`;
+      ? `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,0.18);color:#d97706;">🟡 ${esc(isRu ? `Уважит. NB (${onDateRec.hours}ч)` : `Sababli NB (${onDateRec.hours}s)`)}</span>`
+      : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(244,63,94,0.18);color:#e11d48;">❌ ${esc(isRu ? `Отмечен NB (${onDateRec.hours}ч)` : `NB qo'yilgan (${onDateRec.hours}s)`)}</span>`
+    : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(16,185,129,0.16);color:#059669;">✅ ${esc(isRu ? `На ${selDate.slice(5)} NB нет` : `${selDate.slice(5)} kuni NB yo'q`)}</span>`;
 
   const histDates = subjRecs
     .filter((r) => r.date)
     .slice(0, 4)
-    .map((r) => `${r.date.slice(5)} (${r.hours}ч)`)
+    .map((r) => esc(`${r.date.slice(5)} (${r.hours}${isRu ? "ч" : "s"})`))
     .join(", ");
 
   attBox.innerHTML = `
@@ -519,7 +493,7 @@ function renderClassAttendanceCard(classTitle, instructor, slotObj, attBox) {
         ${statusBadge}
       </div>
       <div style="font-size:11.5px;color:var(--text-sec);margin-top:5px;">
-        ${isRu ? "По предмету" : "Fan bo'yicha"}: <b>${subjNbHours} ${isRu ? "ч. NB" : "soat NB"}</b> · ${isRu ? "Всего за семестр" : "Jami"}: <b>${att.total_hours || 0} ${isRu ? "ч." : "soat"}</b>
+        ${isRu ? "По предмету" : "Fan bo'yicha"}: <b>${esc(subjNbHours)} ${isRu ? "ч. NB" : "soat NB"}</b> · ${isRu ? "Всего за семестр" : "Jami"}: <b>${esc(att.total_hours || 0)} ${isRu ? "ч." : "soat"}</b>
         ${histDates ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">📅 NB: ${histDates}</div>` : ""}
       </div>
     </div>`;
@@ -579,12 +553,12 @@ function renderClassMoodleMaterialsList() {
   if (!st || !matBox) return;
   const isRu = STATE.lang === "ru";
   const { sections, courseId, courseName, coursePickerHtml, selectedSecIdx, matchedAutomatically, studyType } = st;
-  const safeCourse = String(courseName || "Moodle").replace(/'/g, "\\'");
+  const safeCourse = String(courseName || "Moodle");
 
   const secSelectorHtml = sections.length > 1
     ? `<select onchange="selectClassMoodleSection(this.value)" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;font-size:11.5px;font-weight:700;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);">
         <option value="">${isRu ? "📂 Выберите тему / неделю этой пары..." : "📂 Ushbu dars mavzusini tanlang..."}</option>
-        ${sections.map((s, idx) => `<option value="${idx}" ${idx === selectedSecIdx ? "selected" : ""}>📂 ${s.name} (${s.mods.length})</option>`).join("")}
+        ${sections.map((s, idx) => `<option value="${idx}" ${idx === selectedSecIdx ? "selected" : ""}>📂 ${esc(s.name)} (${esc(s.mods.length)})</option>`).join("")}
       </select>`
     : "";
 
@@ -612,23 +586,23 @@ function renderClassMoodleMaterialsList() {
         const catIcon = m.cat === "lecture" ? "📖" : m.cat === "seminar" ? "🧪" : m.cat === "assign" ? "📝" : "📄";
         const btns = firstFile
           ? `<div style="display:flex;gap:4px;flex-shrink:0;">` +
-            `<a href="${firstFile.fileurl}" target="_blank" rel="noopener" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.36);color:#059669;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;text-decoration:none;">⬇️</a>` +
-            `<button onclick="sendMoodleFileToBot('${String(firstFile.fileurl || "").replace(/'/g, "\\'")}','${String(firstFile.filename || "file").replace(/'/g, "\\'")}','${String(m.name || "").replace(/'/g, "\\'")}','${safeCourse}')" style="background:rgba(2,132,199,0.16);border:1px solid rgba(2,132,199,0.38);color:#0284c7;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${isRu ? "В бот" : "Botga"}</button>` +
+            `<a href="${safeHref(firstFile.fileurl)}" target="_blank" rel="noopener" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.36);color:#059669;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;text-decoration:none;">⬇️</a>` +
+            `<button onclick="sendMoodleFileToBot(${jsArg(String(firstFile.fileurl || ""))},${jsArg(String(firstFile.filename || "file"))},${jsArg(String(m.name || ""))},${jsArg(safeCourse)})" style="background:rgba(2,132,199,0.16);border:1px solid rgba(2,132,199,0.38);color:#0284c7;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${isRu ? "В бот" : "Botga"}</button>` +
             `</div>`
           : m.url
-          ? `<a href="${m.url}" target="_blank" rel="noopener" style="font-size:10.5px;font-weight:700;color:#0284c7;text-decoration:none;flex-shrink:0;">Открыть ↗</a>`
+          ? `<a href="${safeHref(m.url)}" target="_blank" rel="noopener" style="font-size:10.5px;font-weight:700;color:#0284c7;text-decoration:none;flex-shrink:0;">Открыть ↗</a>`
           : "";
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border);"><span style="font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${catIcon} ${m.name}</span>${btns}</div>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border);"><span style="font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${catIcon} ${esc(m.name)}</span>${btns}</div>`;
       })
       .join("");
 
     const sendAllBtn =
       _classModalFilesCache.length >= 2
-        ? `<button onclick="sendAllClassFilesToBot('${safeCourse}')" class="btn-sm" style="width:100%;margin-top:6px;padding:7px;background:rgba(2,132,199,0.14);border-color:rgba(2,132,199,0.35);color:#0284c7;font-weight:800;">📦 ${isRu ? `Отправить файлы этой темы (${Math.min(5, _classModalFilesCache.length)}) в бот` : `Mavzu fayllarini (${Math.min(5, _classModalFilesCache.length)}) botga yuborish`}</button>`
+        ? `<button onclick="sendAllClassFilesToBot(${jsArg(safeCourse)})" class="btn-sm" style="width:100%;margin-top:6px;padding:7px;background:rgba(2,132,199,0.14);border-color:rgba(2,132,199,0.35);color:#0284c7;font-weight:800;">📦 ${esc(isRu ? `Отправить файлы этой темы (${Math.min(5, _classModalFilesCache.length)}) в бот` : `Mavzu fayllarini (${Math.min(5, _classModalFilesCache.length)}) botga yuborish`)}</button>`
         : "";
 
     bodyHtml =
-      `<div style="font-size:11px;font-weight:800;color:#059669;margin-top:4px;margin-bottom:4px;">📂 ${activeSec.name}${matchedAutomatically ? (isRu ? " · совпадение по теме" : " · mavzu bo'yicha") : ""}</div>` +
+      `<div style="font-size:11px;font-weight:800;color:#059669;margin-top:4px;margin-bottom:4px;">📂 ${esc(activeSec.name)}${matchedAutomatically ? (isRu ? " · совпадение по теме" : " · mavzu bo'yicha") : ""}</div>` +
       itemsHtml +
       sendAllBtn +
       secSelectorHtml;
@@ -638,7 +612,7 @@ function renderClassMoodleMaterialsList() {
     <div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.32);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <span style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${isRu ? "Материалы этой пары" : "Ushbu dars materiallari"}</span>
-        <button onclick="openMatchedCourseInMoodle(${courseId})" style="background:none;border:none;color:#059669;font-size:11px;font-weight:800;cursor:pointer;">${isRu ? "Весь курс →" : "To'liq kurs →"}</button>
+        <button onclick="openMatchedCourseInMoodle(${Number(courseId)})" style="background:none;border:none;color:#059669;font-size:11px;font-weight:800;cursor:pointer;">${isRu ? "Весь курс →" : "To'liq kurs →"}</button>
       </div>
       ${bodyHtml}
       ${coursePickerHtml}
@@ -694,12 +668,12 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
     if (bestScore < 4) bestCourse = null;
   }
 
-  const safeNormKey = normKey.replace(/'/g, "\\'");
-  const safeTitle = String(classTitle || "").replace(/'/g, "\\'");
+  const safeNormKey = normKey;
+  const safeTitle = String(classTitle || "");
   const coursePickerHtml = `
-    <select onchange="bindClassToMoodleCourse('${safeNormKey}', this.value, '${safeTitle}')" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;font-size:11.5px;font-weight:600;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);">
-      <option value="">${bestCourse ? (isRu ? `🔄 Курс: ${bestCourse.name}` : `🔄 Kurs: ${bestCourse.name}`) : (isRu ? "🔗 Выберите курс Moodle для этой пары..." : "🔗 Ushbu fan uchun Moodle kursini tanlang...")}</option>
-      ${mdl.courses.map((c) => `<option value="${c.id}" ${bestCourse && Number(bestCourse.id) === Number(c.id) ? "selected" : ""}>${c.name}</option>`).join("")}
+    <select onchange="bindClassToMoodleCourse(${jsArg(safeNormKey)}, this.value, ${jsArg(safeTitle)})" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;font-size:11.5px;font-weight:600;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);">
+      <option value="">${esc(bestCourse ? (isRu ? `🔄 Курс: ${bestCourse.name}` : `🔄 Kurs: ${bestCourse.name}`) : (isRu ? "🔗 Выберите курс Moodle для этой пары..." : "🔗 Ushbu fan uchun Moodle kursini tanlang..."))}</option>
+      ${mdl.courses.map((c) => `<option value="${esc(c.id)}" ${bestCourse && Number(bestCourse.id) === Number(c.id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
     </select>`;
 
   matBox.style.display = "block";
@@ -713,13 +687,9 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
     return;
   }
 
-  matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.3);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${isRu ? "Материалы пары (Moodle)" : "Dars materiallari (Moodle)"}: ${bestCourse.name}</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">⏳ ${isRu ? "Загрузка файлов..." : "Yuklanmoqda..."}</div></div>`;
+  matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.3);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${isRu ? "Материалы пары (Moodle)" : "Dars materiallari (Moodle)"}: ${esc(bestCourse.name)}</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">⏳ ${isRu ? "Загрузка файлов..." : "Yuklanmoqda..."}</div></div>`;
   try {
-    const res = await fetch("/api/uwed?action=moodle_course_contents", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, courseid: bestCourse.id }),
-    }).then((r) => r.json());
+    const res = await api("/api/uwed?action=moodle_course_contents", { body: { token, courseid: bestCourse.id } });
     const sortedSecs = sortMoodleSections((res && res.sections) || []);
     const catRank = { lecture: 1, seminar: 2, assign: 3, other: 4 };
     const cleanSecs = sortedSecs
@@ -734,7 +704,7 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
       .filter((s) => s.mods.length > 0);
 
     if (!cleanSecs.length) {
-      matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.25);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 Moodle: ${bestCourse.name}</div><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${isRu ? "Файлы в этом курсе пока не добавлены." : "Ushbu kursda fayllar hali qo'shilmagan."}</div>${coursePickerHtml}</div>`;
+      matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.25);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 Moodle: ${esc(bestCourse.name)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${isRu ? "Файлы в этом курсе пока не добавлены." : "Ushbu kursda fayllar hali qo'shilmagan."}</div>${coursePickerHtml}</div>`;
       return;
     }
 
@@ -824,7 +794,7 @@ function classKind(ev) {
 function kindBadges(ev) {
   const k = classKind(ev);
   let h = "";
-  if (k.label) h += `<span class="kbadge kbadge-${k.cls}">${k.icon} ${k.label}</span>`;
+  if (k.label) h += `<span class="kbadge kbadge-${esc(k.cls)}">${esc(k.icon)} ${esc(k.label)}</span>`;
   if (k.online) h += `<span class="kbadge kbadge-online">🌐 ${STATE.lang === "ru" ? "онлайн" : "online"}</span>`;
   return h;
 }
