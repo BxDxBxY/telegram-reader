@@ -90,6 +90,7 @@ function renderGpaTab() {
 function updateGpaRow(idx, field, val) {
   if (!gpaSubjects[idx]) return;
   gpaSubjects[idx][field] = val === "" ? "" : Number(val);
+  if (field === "score") localStorage.setItem("uwed_gpa_source", "manual"); // the next Moodle sync must not undo it
   saveGpaState();
   recalcGpaSummary();
   safely("renderHemisCabinetPanes", renderHemisCabinetPanes);
@@ -286,9 +287,10 @@ async function importFromHemis() {
         gpaSubjects = items.map((s) => ({
           name: (s.curriculumSubject && s.curriculumSubject.subject && s.curriculumSubject.subject.name) || "Fan",
           credit: Number((s.curriculumSubject && s.curriculumSubject.credit) || 4),
-          score: Number((s.overallScore && s.overallScore.grade) || 0),
+          score: Number(s.overallScore && s.overallScore.grade) || "", // 0 means "not graded yet"
           code: (s.curriculumSubject && s.curriculumSubject.subject && s.curriculumSubject.subject.code) || "",
         }));
+        localStorage.setItem("uwed_gpa_source", "hemis");
         saveGpaState();
         renderGpaTab();
         stEl.textContent = inLang(`✅ Загружено предметов: ${items.length}`, `✅ ${items.length} ta fan yuklandi`, `✅ Subjects loaded: ${items.length}`);

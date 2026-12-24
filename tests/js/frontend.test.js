@@ -155,3 +155,29 @@ test("search in the app understands every spelling the server does", () => {
   for (const s of ["Şavkat Õrinov", "Shavkat O'rinov", "Shavkat Oʻrinov", "Шавкат Ўринов", "ÇORI ĞANIYEV"]) assert.equal(local(s), norm(s), s);
   assert.equal(local("Şavkat Õrinov"), local("Shavkat Oʻrinov"));
 });
+
+test("GPA from Moodle uses percentages and never replaces the student's own scores", () => {
+  const { mapGrades } = require("../../lib/moodle");
+  const grades = (gradeitems) => mapGrades({ usergrades: [{ gradeitems }] });
+  const quiz = { itemname: "Quiz", gradeformatted: "8.00", graderaw: 8, grademin: 0, grademax: 10 };
+  const essay = { itemname: "Essay", gradeformatted: "60,00", graderaw: 60, grademax: 100 };
+  const pending = { itemname: "Exam", gradeformatted: "-", graderaw: null, grademax: 100 };
+  const src = (fn) => read("js/moodle.js").match(new RegExp(`function ${fn}\\b[\\s\\S]*?\\n}\\n`))[0];
+  const sync = (courses, before = [], source = null) => {
+    const store = { uwed_gpa_source: source };
+    const ctx = vm.createContext({
+      gpaSubjects: before, inLang: (ru) => ru, saveGpaState() {}, renderGpaTab() {}, safely() {},
+      localStorage: { getItem: (k) => store[k], setItem: (k, v) => { store[k] = v; } },
+    });
+    vm.runInContext(src("coursePercent") + src("syncMoodleGradesToGpa"), ctx);
+    ctx.syncMoodleGradesToGpa({ grades: courses });
+    return Array.from(ctx.gpaSubjects, (s) => s.score);
+  };
+  const law = { course: "Law", items: grades([quiz, essay, pending]) };
+  assert.deepEqual(sync([law]), [70], "80% and 60%, the pending exam does not count");
+  assert.deepEqual(sync([{ course: "Law", items: grades([quiz, { itemtype: "course", gradeformatted: "45", graderaw: 45, grademax: 50 }]) }]), [90], "the course total wins");
+  assert.deepEqual(sync([{ course: "Law", items: grades([pending]) }]), [], "nothing graded, nothing shown");
+  assert.deepEqual(sync([law], [{ score: 95 }], "manual"), [95]);
+  assert.deepEqual(sync([law], [{ score: 95 }], "hemis"), [95]);
+  assert.deepEqual(sync([law], [{ score: 10 }], "moodle"), [70], "its own older values are updated");
+});

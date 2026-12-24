@@ -104,6 +104,7 @@ test("hemis: dates in Tashkent, attendance split, expired session", async () => 
   const a = hemis.mapAttendance([{ absent_on: 2, absent_off: 0 }, { absent_on: 0, absent_off: 4 }, { explicable: true, hours: 2 }]);
   assert.deepEqual([a.total_hours, a.excused_hours, a.unexcused_hours], [8, 4, 4]);
   assert.equal(hemis.mapSubject({ overallScore: { grade: 40, max_ball: 50 } }).score, 80);
+  assert.equal(hemis.mapSubject({ overallScore: { grade: 0, max_ball: 100 } }).score, "", "no grade yet is not a failed subject");
   hemis._setHttp(async () => httpReply(401, {}));
   assert.equal((await post("hemis_refresh", { token: "t" })).json.error, "expired");
   hemis._setHttp(async () => { throw new Error("down"); });

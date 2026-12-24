@@ -108,44 +108,27 @@ function getVerifiedMoodleIdentity() {
   return null;
 }
 
+/** A course's result in percent: its total or, without one, the average of graded tasks. */
+function coursePercent(items) {
+  const graded = (items || []).filter((it) => Number.isFinite(it.pct));
+  const total = graded.find((it) => it.total);
+  if (total) return total.pct;
+  return graded.length ? Math.round(graded.reduce((n, it) => n + it.pct, 0) / graded.length) : null;
+}
+
 function syncMoodleGradesToGpa(moodleData) {
-  if (!moodleData || !Array.isArray(moodleData.grades) || !moodleData.grades.length) return;
-  // Don't overwrite official HEMIS grades if user explicitly imported HEMIS
-  if (localStorage.getItem("uwed_gpa_source") === "hemis") return;
-  const mapped = [];
-  for (const g of moodleData.grades) {
-    const cname = String(g.course || g.coursename || "").trim();
-    if (!cname) continue;
-    let finalScore = null;
-    if (Array.isArray(g.items) && g.items.length) {
-      // Prefer course total ("∑ Итого по курсу") if numeric
-      const totalIt = g.items.find((it) => String(it.name || "").includes("Итого"));
-      const totalVal = totalIt ? parseFloat(String(totalIt.score || "").replace(",", ".")) : NaN;
-      if (!isNaN(totalVal) && totalVal > 0) {
-        finalScore = Math.min(100, Math.max(0, Math.round(totalVal)));
-      } else {
-        let sum = 0, cnt = 0;
-        for (const it of g.items) {
-          const v = parseFloat(String(it.score || "").replace(",", "."));
-          if (!isNaN(v) && v > 0) { sum += Math.min(100, v); cnt++; }
-        }
-        if (cnt > 0) finalScore = Math.round(sum / cnt);
-      }
-    } else {
-      const rawScore = parseFloat(String(g.grade || g.score || "").replace(",", "."));
-      if (!isNaN(rawScore) && rawScore > 0) finalScore = Math.min(100, Math.max(0, Math.round(rawScore)));
-    }
-    if (finalScore !== null) {
-      mapped.push({ name: cname, credit: 4, score: finalScore, code: "MOODLE" });
-    }
-  }
-  if (mapped.length) {
-    gpaSubjects = mapped;
-    localStorage.setItem("uwed_gpa_source", "moodle");
-    localStorage.setItem("uwed_gpa_period", inLang("Текущий семестр (Moodle)", "Joriy semestr (Moodle)", "Current semester (Moodle)"));
-    saveGpaState();
-    safely("renderGpaTab", renderGpaTab);
-  }
+  // Official HEMIS grades and scores typed in by hand are not overwritten.
+  const fromMoodle = localStorage.getItem("uwed_gpa_source") === "moodle";
+  if (!fromMoodle && gpaSubjects.some((r) => r.score !== "" && r.score != null)) return;
+  const mapped = ((moodleData && moodleData.grades) || [])
+    .map((g) => ({ name: String(g.course || "").trim(), credit: 4, score: coursePercent(g.items), code: "MOODLE" }))
+    .filter((g) => g.name && g.score !== null);
+  if (!mapped.length) return;
+  gpaSubjects = mapped;
+  localStorage.setItem("uwed_gpa_source", "moodle");
+  localStorage.setItem("uwed_gpa_period", inLang("Текущий семестр (Moodle)", "Joriy semestr (Moodle)", "Current semester (Moodle)"));
+  saveGpaState();
+  safely("renderGpaTab", renderGpaTab);
 }
 
 /** The students whose surname and first name are exactly these, in either order. */
