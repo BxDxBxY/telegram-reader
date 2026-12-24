@@ -1,3 +1,31 @@
+/** Load, groups, subjects and usual rooms of a teacher; computed by the server. */
+function teacherCardHtml(p) {
+  if (!p || !p.classes) return "";
+  const t = T();
+  const load = {
+    light: inLang("лёгкая неделя", "yengil hafta", "light week"),
+    normal: inLang("обычная неделя", "odatiy hafta", "normal week"),
+    high: inLang("плотная неделя", "ziç hafta", "busy week"),
+  }[p.load] || "";
+  const row = (label, html) => (html ? `<div class="teacher-row"><span>${label}</span><div>${html}</div></div>` : "");
+  const chip = (text, onclick = "") => `<span class="teacher-chip"${onclick ? ` onclick="${onclick}" role="button"` : ""}>${esc(text)}</span>`;
+  const rooms = p.rooms.map(({ name }) => {
+    const room = STATE.rooms.find((r) => r.name === name);
+    return chip(`🚪 ${name}`, room ? `openRoomModal(${jsArg(room.id)})` : "");
+  });
+  const free = p.windows.map((w) => `${t.daysShort[w.day]} ${w.start}–${w.end}`);
+  return `
+    <div class="panel teacher-card">
+      <div class="teacher-sum">
+${inLang("Занятий", "Darslar", "Classes")}: <b>${p.classes}</b> · ${inLang("часов", "soat", "hours")}: <b>${esc(p.hours)}</b> · ${inLang("дней", "kun", "days")}: <b>${p.active_days}</b> · ${load}
+      </div>
+      ${row(inLang("Группы", "Guruhlar", "Groups"), p.groups.slice(0, 14).map((g) => g.toUpperCase()).map((g) => chip(g, `openPersonModal('STUDENT', ${jsArg(`grp:${g}`)}, ${jsArg(inLang(`Группа ${g}`, `Guruh ${g}`, `Group ${g}`))})`)).join(""))}
+      ${row(inLang("Предметы", "Fanlar", "Subjects"), p.subjects.map((x) => chip(toNewUz(x.name))).join(""))}
+      ${row(inLang("Аудитории", "Xonalar", "Rooms"), rooms.join(""))}
+      ${row(inLang("Окна между парами", "Darslar orasidagi bõş vaqt", "Gaps between classes"), free.slice(0, 8).map((x) => chip(x)).join(""))}
+    </div>`;
+}
+
 function renderModalContent() {
   const t = T();
   const isRu = STATE.lang === "ru";
@@ -31,6 +59,14 @@ function renderModalContent() {
     body.innerHTML = `<div class="empty-msg">${t.loadingLive}</div>`;
     return;
   }
+  if (ctx.error) {
+    body.innerHTML = `<div class="empty-msg">⚠️ ${esc(ctx.error)}<br><button class="btn-sm" style="margin-top:10px;" onclick="loadModalEvents()">🔄 ${inLang("Повторить", "Qayta uriniş", "Try again")}</button></div>`;
+    return;
+  }
+  const thisWeek = computeDateForWeekday(curDateStr, 1) === computeDateForWeekday(null, 1);
+  const noteHtml = ctx.note ? `<div class="status-notice" style="margin:0 0 10px;">⚠️ ${esc(ctx.note)}</div>` : "";
+  // "Now in room X" makes sense for the current week only.
+  const topHtml = noteHtml + (ctx.kind === "ROOM" ? "" : (thisWeek ? buildPersonLiveRadarHtml(ctx.events || []) : "") + teacherCardHtml(ctx.profile));
 
   // FULL WEEK VIEW (Mon–Sat) for Student, Group, Professor OR Room!
   if (viewMode === "week") {
@@ -42,7 +78,7 @@ function renderModalContent() {
       const dayCards = [];
 
       if (ctx.kind === "ROOM") {
-        const dm = getRoomDayEvents(ctx.id, d);
+        const dm = getRoomDayEvents(ctx.id, d, ctx.roomEvents || undefined);
         for (const s of slotsList) {
           const sid = Number(s.id);
           const ev = dm[sid];
@@ -95,8 +131,7 @@ function renderModalContent() {
         </div>`);
     }
 
-    const radarTop = ctx.kind === "ROOM" ? "" : buildPersonLiveRadarHtml(ctx.events || []);
-    body.innerHTML = radarTop + daySections.join("");
+    body.innerHTML = topHtml + daySections.join("");
     return;
   }
 
@@ -116,7 +151,7 @@ function renderModalContent() {
       </div>
     `;
 
-    const dayMap = getRoomDayEvents(ctx.id, ctx.day);
+    const dayMap = getRoomDayEvents(ctx.id, ctx.day, ctx.roomEvents || undefined);
     const slotsHtml = STATE.slots
       .slice(0, 8)
       .map((s) => {
@@ -154,11 +189,9 @@ function renderModalContent() {
       })
       .join("");
 
-    body.innerHTML = crowdBarHtml + slotsHtml;
+    body.innerHTML = topHtml + (thisWeek ? crowdBarHtml : "") + slotsHtml;
     return;
   }
-
-  const radarHtml = buildPersonLiveRadarHtml(ctx.events || []);
 
   // Check if user has registered to attend any Campus Events on this selected date (curDateStr)
   const dayAttendingEvents = (STATE.attendingEvents || []).filter(
@@ -289,7 +322,7 @@ function renderModalContent() {
     `
     : "";
 
-  body.innerHTML = radarHtml + slotsHtml + afterClassHtml;
+  body.innerHTML = topHtml + slotsHtml + afterClassHtml;
 }
 
 function closeModal() {

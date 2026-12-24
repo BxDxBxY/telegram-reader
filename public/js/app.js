@@ -2,33 +2,23 @@ function getTashkentNow() {
   return new Date(Date.now() + 5 * 3600 * 1000);
 }
 
+/** The class going on now, or the next one. After Saturday's classes that is Monday. */
 function detectCurrentSlotAndDay() {
   const t = T();
   const now = getTashkentNow();
-  let wday = now.getUTCDay();
-  if (wday === 0) wday = 1;
-  const hh = String(now.getUTCHours()).padStart(2, "0");
-  const mm = String(now.getUTCMinutes()).padStart(2, "0");
-  const curHM = `${hh}:${mm}`;
+  const wday = now.getUTCDay(); // 0 is Sunday, a day without classes
+  const time = now.toISOString().slice(11, 16);
+  const dateIn = (days) => new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10);
 
-  for (const s of STATE.slots) {
-    if (curHM >= s.start_time && curHM <= s.end_time) {
-      return { day: wday, slot: Number(s.id), label: t.statusOngoing(s.id, s.start_time, s.end_time), isOngoing: true };
-    }
-  }
-  for (const s of STATE.slots) {
-    if (curHM < s.start_time) {
-      return { day: wday, slot: Number(s.id), label: t.statusNext(s.id, s.start_time, s.end_time), isOngoing: false };
-    }
+  if (wday !== 0) {
+    const cur = STATE.slots.find((s) => time >= s.start_time && time <= s.end_time);
+    if (cur) return { day: wday, date: dateIn(0), slot: Number(cur.id), label: t.statusOngoing(cur.id, cur.start_time, cur.end_time), isOngoing: true };
+    const next = STATE.slots.find((s) => time < s.start_time);
+    if (next) return { day: wday, date: dateIn(0), slot: Number(next.id), label: t.statusNext(next.id, next.start_time, next.end_time), isOngoing: false };
   }
   const nextDay = wday < 6 ? wday + 1 : 1;
-  const s0 = STATE.slots[0];
-  return {
-    day: nextDay,
-    slot: Number(s0.id),
-    label: t.statusEnded(t.daysShort[nextDay], s0.start_time),
-    isOngoing: false,
-  };
+  const first = STATE.slots[0];
+  return { day: nextDay, date: dateIn(wday === 6 ? 2 : 1), slot: Number(first.id), label: t.statusEnded(t.daysShort[nextDay], first.start_time), isOngoing: false };
 }
 
 function renderMaintenanceScreen() {
@@ -310,6 +300,7 @@ async function initApp({ keepTab = false } = {}) {
 
   const cur = detectCurrentSlotAndDay();
   STATE.day = cur.day;
+  STATE.selectedDateStr = cur.date;
   STATE.slot = cur.slot;
   STATE.serverReachable = online;
   safely("translations", applyTranslations); // renders every visible section

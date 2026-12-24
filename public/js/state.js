@@ -81,28 +81,8 @@ async function setLang(lang) {
   trackEvent("change_lang", lang);
   applyTranslations();
 
-  // Re-fetch open modal in the newly chosen language so course titles translate immediately
-  if (document.getElementById("detailModal").classList.contains("open") && STATE.modalContext) {
-    if (STATE.modalContext.kind === "TEACHER" || STATE.modalContext.kind === "STUDENT") {
-      try {
-        const data = await api(`/api/uwed?action=events&lang=${encodeURIComponent(lang)}&type=${STATE.modalContext.kind}&id=${encodeURIComponent(STATE.modalContext.id)}`);
-        if (Array.isArray(data.data)) {
-          STATE.modalContext.events = data.data;
-          renderModalContent();
-        }
-      } catch (_) {}
-    } else if (STATE.modalContext.kind === "ROOM") {
-      try {
-        const rid = STATE.modalContext.id;
-        const data = await api(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(rid)}&lang=${encodeURIComponent(lang)}`);
-        if (data.success && data.events && Array.isArray(data.events[rid])) {
-          STATE.eventsByRoom[rid] = data.events[rid];
-          renderModalContent();
-          renderRoomsTab();
-        }
-      } catch (_) {}
-    }
-  }
+  // Course titles in the open window come from the server in the chosen language.
+  if (document.getElementById("detailModal").classList.contains("open")) await loadModalEvents();
 }
 
 /** Labels written in index.html: Russian is the content, data-uz / data-en hold the rest. */

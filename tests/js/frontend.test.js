@@ -102,3 +102,20 @@ test("page labels carry all three languages", () => {
     assert.ok(!/(isRu|lang === "ru"\)?) \? ("[^"]*"|`[^`$]*`) : "/.test(src), `${f}: a phrase without English, use inLang()`);
   }
 });
+
+test("the week changes on Sunday, in Tashkent time", () => {
+  const src = (name, fn) => read(`js/${name}`).match(new RegExp(`function ${fn}\\b[\\s\\S]*?\\n}\\n`))[0];
+  const slots = [{ id: 1, start_time: "08:30", end_time: "09:40" }, { id: 8, start_time: "20:00", end_time: "21:10" }];
+  const at = (iso) => vm.runInNewContext(`
+    const STATE = { slots: ${JSON.stringify(slots)} };
+    const T = () => ({ statusOngoing: () => "", statusNext: () => "", statusEnded: () => "", daysShort: [] });
+    const getTashkentNow = () => new Date(new Date("${iso}").getTime() + 5 * 3600000);
+    ${src("app.js", "detectCurrentSlotAndDay")} ${src("schedule.js", "computeDateForWeekday")}
+    const c = detectCurrentSlotAndDay();
+    [c.date, c.slot, c.isOngoing, computeDateForWeekday(c.date, 6)].join(" ")`);
+  assert.equal(at("2026-12-21T09:00:00+05:00"), "2026-12-21 1 true 2026-12-26");
+  assert.equal(at("2026-12-20T09:00:00+05:00"), "2026-12-21 1 false 2026-12-26"); // Sunday morning is not a class
+  assert.equal(at("2026-12-20T23:00:00+05:00"), "2026-12-21 1 false 2026-12-26");
+  assert.equal(at("2026-12-19T22:00:00+05:00"), "2026-12-21 1 false 2026-12-26"); // Saturday, classes are over
+  assert.equal(at("2026-12-18T22:00:00+05:00"), "2026-12-19 1 false 2026-12-19");
+});

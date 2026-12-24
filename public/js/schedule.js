@@ -10,7 +10,7 @@ async function sendScheduleToBot(period = "weekly") {
 
   let evList = ctx.events || [];
   if (ctx.kind === "ROOM") {
-    const rawRoomEvs = STATE.eventsByRoom[ctx.id] || [];
+    const rawRoomEvs = ctx.roomEvents || STATE.eventsByRoom[ctx.id] || [];
     evList = rawRoomEvs.map((e) => ({
       week_day: e.d,
       slot_id: e.s,
@@ -39,36 +39,75 @@ async function exportToBot({ period, title, date, events }) {
   }
 }
 
+/** Date of a weekday in the week of baseDateStr. Sunday belongs to the week that starts next day. */
 function computeDateForWeekday(baseDateStr, targetDay) {
-  const dt = baseDateStr ? new Date(`${baseDateStr}T12:00:00Z`) : getTashkentNow();
-  let wday = dt.getUTCDay();
-  if (wday === 0) wday = 1;
-  const diffToMon = 1 - wday;
-  const out = new Date(dt);
-  out.setUTCDate(dt.getUTCDate() + diffToMon + (Number(targetDay) - 1));
-  return out.toISOString().slice(0, 10);
+  const dt = new Date(`${baseDateStr || detectCurrentSlotAndDay().date}T12:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + Number(targetDay) - dt.getUTCDay());
+  return dt.toISOString().slice(0, 10);
 }
 
-async function onModalDatePick(dateStr) {
-  if (!dateStr || !STATE.modalContext) return;
+function onModalDatePick(dateStr) {
+  const ctx = STATE.modalContext;
+  if (!dateStr || !ctx) return;
   haptic("light");
-  const dt = new Date(`${dateStr}T12:00:00Z`);
-  let wday = dt.getUTCDay();
-  if (wday === 0) wday = 1;
-  STATE.selectedDateStr = dateStr;
-  STATE.modalContext.selectedDateStr = dateStr;
-  STATE.modalContext.day = wday;
+  ctx.day = new Date(`${dateStr}T12:00:00Z`).getUTCDay() || 1;
+  ctx.selectedDateStr = computeDateForWeekday(dateStr, ctx.day);
+  return loadModalEvents();
+}
 
-  if (STATE.modalContext.kind === "TEACHER" || STATE.modalContext.kind === "STUDENT") {
-    try {
-      const data = await api(`/api/uwed?action=events&type=${STATE.modalContext.kind}&id=${encodeURIComponent(STATE.modalContext.id)}&date=${encodeURIComponent(dateStr)}&lang=${encodeURIComponent(STATE.lang)}`);
-      if (Array.isArray(data.data)) {
-        STATE.modalContext.events = data.data;
-      }
-    } catch (_) {}
+/** Load the week shown in the open window. */
+async function loadModalEvents() {
+  const ctx = STATE.modalContext;
+  if (!ctx) return;
+  const week = computeDateForWeekday(ctx.selectedDateStr, 1);
+  const onDevice = week === (STATE.snapshotInfo && STATE.snapshotInfo.monday);
+  const request = (ctx.request = {}); // a later request makes this one obsolete
+  Object.assign(ctx, { note: "", error: "", loading: false });
+
+  if (ctx.kind === "STREAM") {
+    if (!onDevice) ctx.note = inLang("Для потока известна только текущая неделя.", "Oqim uçun faqat joriy hafta ma’lum.", "Only the current week is known for a stream.");
+    return renderModalContent();
+  }
+  if (ctx.kind === "ROOM" && onDevice) ctx.roomEvents = null; // shown at once, then refreshed
+  else ctx.loading = true;
+  renderModalContent();
+  const query = `lang=${encodeURIComponent(STATE.lang)}&date=${encodeURIComponent(week)}`;
+  let data = null;
+  try {
+    data = ctx.kind === "ROOM"
+      ? await api(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(ctx.id)}&${query}`)
+      : await api(`/api/uwed?action=events&type=${ctx.kind}&id=${encodeURIComponent(ctx.id)}&${query}`);
+  } catch (e) {
+    ctx.error = apiErrorText(e);
+  }
+  if (STATE.modalContext !== ctx || ctx.request !== request) return;
+  ctx.loading = false;
+
+  if (ctx.kind === "ROOM") {
+    if (data && data.events) {
+      ctx.roomEvents = data.events[ctx.id] || [];
+      if (onDevice && !data.partial) STATE.eventsByRoom[ctx.id] = ctx.roomEvents;
+      if (data.partial && !onDevice) ctx.note = otherWeekNote();
+    } else if (onDevice) Object.assign(ctx, { error: "", roomEvents: null });
+  } else {
+    ctx.events = (data && data.data) || [];
+    ctx.profile = (data && data.profile) || null;
+    if (data && data.stale_week) ctx.note = otherWeekNote();
+    if ((!data || data.fallback) && !ctx.events.length && onDevice) {
+      ctx.events = groupEventsOnDevice(ctx.id);
+      if (ctx.events.length) ctx.error = "";
+    }
+    if (data && data.fallback && !ctx.events.length) ctx.error = inLang("Сервер расписания не отвечает.", "Jadval serveri javob bermayapti.", "The timetable server does not answer.");
+    ctx.live = Boolean(data && !data.fallback && !data.stale);
   }
   renderModalContent();
 }
+
+const otherWeekNote = () => inLang(
+  "Сервер расписания не отвечает. Показаны занятия другой недели, они могут отличаться.",
+  "Jadval serveri javob bermayapti. Boşqa hafta darslari kõrsatilgan, farq qilişi mumkin.",
+  "The timetable server does not answer. These are another week’s classes and may differ."
+);
 
 /* Modal Details + Live Radar + Crowd Status */
 async function openRoomModal(roomId) {
@@ -101,15 +140,7 @@ async function openRoomModal(roomId) {
   const dp = document.getElementById("modalDatePicker");
   if (dp) dp.value = dateForDay;
   document.getElementById("detailModal").classList.add("open");
-  renderModalContent();
-
-  try {
-    const data = await api(`/api/uwed?action=batch_room_events&ids=${encodeURIComponent(roomId)}&lang=${encodeURIComponent(STATE.lang)}`);
-    if (data.success && data.events && Array.isArray(data.events[roomId])) {
-      STATE.eventsByRoom[roomId] = data.events[roomId];
-      if (STATE.modalContext && STATE.modalContext.id === roomId) renderModalContent();
-    }
-  } catch (_) {}
+  loadModalEvents();
 }
 
 function renameCurrentStudentModal() {
@@ -192,82 +223,53 @@ async function openPersonModal(type, id, title) {
   const dp = document.getElementById("modalDatePicker");
   if (dp) dp.value = dateForDay;
   document.getElementById("detailModal").classList.add("open");
-  renderModalContent();
+  const ctx = STATE.modalContext;
+  await loadModalEvents();
+  if (STATE.modalContext !== ctx) return; // another window was opened meanwhile
+  const evList = ctx.events || [];
 
-  try {
-    const data = await api(`/api/uwed?action=events&type=${type}&id=${encodeURIComponent(id)}&date=${encodeURIComponent(dateForDay)}&lang=${encodeURIComponent(STATE.lang)}`);
-    let evList = Array.isArray(data.data) ? data.data : [];
-    if (evList.length === 0 && (id.startsWith("grp:") || type === "STUDENT")) {
-      // Instant client fallback: match group schedule from local snapshot
-      const targetGrp = id.replace(/^grp[:_]/, "").toUpperCase();
-      for (const r of STATE.rooms) {
-        for (const ev of STATE.eventsByRoom[r.id] || []) {
-          if (ev.g && ev.g.toUpperCase().includes(targetGrp)) {
-            evList.push({
-              week_day: ev.d,
-              slot_id: ev.s,
-              title: ev.t,
-              instructor: ev.i,
-              room_number: r.name || r.room_name,
-              groups: ev.g,
-              type: "PRACTICE",
-              study_type: "LESSON",
-            });
-          }
-        }
+  // Enrich student metadata from API events (full name if present, group, speciality)
+  let extraMeta = "";
+  if (type === "STUDENT" && evList.length) {
+    const sample = evList[0] || {};
+    const grpSet = new Set();
+    const specSet = new Set();
+    let apiFullName = "";
+    for (const ev of evList) {
+      if (!apiFullName && ev.student_name && !/^\d+$/.test(String(ev.student_name).trim())) apiFullName = String(ev.student_name).trim();
+      if (!apiFullName && ev.student_full_name && !/^\d+$/.test(String(ev.student_full_name).trim())) apiFullName = String(ev.student_full_name).trim();
+      if (ev.groups) {
+        const gRaw = Array.isArray(ev.groups) ? ev.groups.join(",") : String(ev.groups);
+        gRaw
+          .replace(/["'\[\]]/g, "")
+          .split(/[,;]+/)
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .forEach((g) => grpSet.add(g));
+      }
+      if (ev.speciality_names) {
+        const spRaw = Array.isArray(ev.speciality_names) ? ev.speciality_names[0] : String(ev.speciality_names);
+        const spClean = String(spRaw || "").replace(/["'\[\]]/g, "").trim();
+        if (spClean) specSet.add(spClean);
       }
     }
-    STATE.modalContext.events = evList;
-    STATE.modalContext.loading = false;
-
-    // Enrich student metadata from API events (full name if present, group, speciality)
-    let extraMeta = "";
-    if (type === "STUDENT" && evList.length) {
-      const sample = evList[0] || {};
-      const grpSet = new Set();
-      const specSet = new Set();
-      let apiFullName = "";
-      for (const ev of evList) {
-        if (!apiFullName && ev.student_name && !/^\d+$/.test(String(ev.student_name).trim())) apiFullName = String(ev.student_name).trim();
-        if (!apiFullName && ev.student_full_name && !/^\d+$/.test(String(ev.student_full_name).trim())) apiFullName = String(ev.student_full_name).trim();
-        if (ev.groups) {
-          const gRaw = Array.isArray(ev.groups) ? ev.groups.join(",") : String(ev.groups);
-          gRaw
-            .replace(/["'\[\]]/g, "")
-            .split(/[,;]+/)
-            .map((x) => x.trim())
-            .filter(Boolean)
-            .forEach((g) => grpSet.add(g));
-        }
-        if (ev.speciality_names) {
-          const spRaw = Array.isArray(ev.speciality_names) ? ev.speciality_names[0] : String(ev.speciality_names);
-          const spClean = String(spRaw || "").replace(/["'\[\]]/g, "").trim();
-          if (spClean) specSet.add(spClean);
-        }
-      }
-      const grpLabel = Array.from(grpSet).slice(0, 2).join(", ");
-      const specLabel = Array.from(specSet)[0] || "";
-      STATE.modalContext.resolvedGroup = grpLabel;
-      if (apiFullName && !alias) {
-        setStudentAlias(id, apiFullName);
-        const enrichedTitle = cleanRaw && !apiFullName.includes(cleanRaw) ? `${toNewUz(apiFullName)} (${cleanRaw})` : toNewUz(apiFullName);
-        STATE.modalContext.title = enrichedTitle;
-        document.getElementById("modalTitle").textContent = enrichedTitle;
-      }
-      extraMeta = [grpLabel ? `👥 ${grpLabel}` : "", specLabel ? toNewUz(specLabel).slice(0, 32) : ""].filter(Boolean).join(" · ");
-      if (grpLabel) {
-        addToSearchHistory({ kind: "STUDENT", id, title: STATE.modalContext.title, sub: grpLabel });
-      }
+    const grpLabel = Array.from(grpSet).slice(0, 2).join(", ");
+    const specLabel = Array.from(specSet)[0] || "";
+    STATE.modalContext.resolvedGroup = grpLabel;
+    if (apiFullName && !alias) {
+      setStudentAlias(id, apiFullName);
+      const enrichedTitle = cleanRaw && !apiFullName.includes(cleanRaw) ? `${toNewUz(apiFullName)} (${cleanRaw})` : toNewUz(apiFullName);
+      STATE.modalContext.title = enrichedTitle;
+      document.getElementById("modalTitle").textContent = enrichedTitle;
     }
-    document.getElementById("modalSubtitle").textContent = extraMeta
-      ? `${extraMeta} · ${T().liveLoaded(evList.length)}`
-      : T().liveLoaded(evList.length);
-    renderModalContent();
-  } catch (_) {
-    STATE.modalContext.loading = false;
-    STATE.modalContext.events = [];
-    renderModalContent();
+    extraMeta = [grpLabel ? `👥 ${grpLabel}` : "", specLabel ? toNewUz(specLabel).slice(0, 32) : ""].filter(Boolean).join(" · ");
+    if (grpLabel) {
+      addToSearchHistory({ kind: "STUDENT", id, title: STATE.modalContext.title, sub: grpLabel });
+    }
   }
+  const count = ctx.live ? t.liveLoaded(evList.length) : inLang(`Занятий на неделе: ${evList.length}`, `Haftalik darslar: ${evList.length}`, `Classes this week: ${evList.length}`);
+  document.getElementById("modalSubtitle").textContent = ctx.error || [extraMeta, count].filter(Boolean).join(" · ");
+  if (ctx.resolvedGroup) renderModalContent();
 }
 
 function openStreamModal(streamCode) {

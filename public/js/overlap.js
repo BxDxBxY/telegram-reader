@@ -224,6 +224,16 @@ async function fetchPersonScheduleEvents(kind, id) {
   return (await loadPersonSchedule(kind, id)).events;
 }
 
+/** A group's week rebuilt from the room timetable already on the device. */
+function groupEventsOnDevice(id) {
+  const group = /^grp[:_]/i.test(String(id)) ? String(id).replace(/^grp[:_]/i, "").toUpperCase() : "";
+  if (!group) return [];
+  const inGroup = (ev) => String(ev.grp || ev.g || "").toUpperCase().split(/[\s,;]+/).includes(group);
+  return STATE.rooms.flatMap((r) => (STATE.eventsByRoom[r.id] || []).filter(inGroup).map((ev) => ({
+    week_day: ev.d, slot_id: ev.s, title: ev.t, room_number: r.name || r.room_name, instructor: ev.i, groups: ev.grp || ev.g, study_type: ev.st, lesson_name: ev.ln,
+  })));
+}
+
 /**
  * Timetable of a person or group for the current week.
  * `live` tells a real answer (even an empty one) from the offline fallback.
@@ -238,18 +248,7 @@ async function loadPersonSchedule(kind, id) {
   } catch (e) {
     console.warn("schedule not loaded:", e.code || e);
   }
-  // Rebuild a group's timetable from the room timetable already on the device.
-  const group = /^grp[:_]/i.test(String(id)) ? String(id).replace(/^grp[:_]/i, "").toUpperCase() : "";
-  const events = [];
-  if (group) {
-    for (const r of STATE.rooms) {
-      for (const ev of STATE.eventsByRoom[r.id] || []) {
-        const groups = String(ev.grp || ev.g || "").toUpperCase().split(/[\s,;]+/);
-        if (groups.includes(group)) events.push({ week_day: ev.d, slot_id: ev.s, title: ev.t, room_number: r.name || r.room_name, instructor: ev.i });
-      }
-    }
-  }
-  return { events, live: false, week: null };
+  return { events: groupEventsOnDevice(id), live: false, week: null };
 }
 
 async function chooseOverlapPerson(slotNum, kind, id, title) {

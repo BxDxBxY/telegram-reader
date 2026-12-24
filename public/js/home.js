@@ -143,6 +143,7 @@ function openQuickFreeRooms() {
   haptic("medium");
   const cur = detectCurrentSlotAndDay();
   STATE.day = cur.day;
+  STATE.selectedDateStr = cur.date;
   STATE.slot = cur.slot;
   STATE.building = "ALL";
   STATE.floor = null;

@@ -2,6 +2,7 @@ function resetToNow() {
   haptic("medium");
   const cur = detectCurrentSlotAndDay();
   STATE.day = cur.day;
+  STATE.selectedDateStr = cur.date;
   STATE.slot = cur.slot;
   document.getElementById("clockStatus").textContent = cur.label;
   renderDayAndSlotChips();
@@ -171,8 +172,7 @@ function apiJson(url) {
   });
 }
 
-function getRoomDayEvents(roomId, day) {
-  const list = STATE.eventsByRoom[roomId] || [];
+function getRoomDayEvents(roomId, day, list = STATE.eventsByRoom[roomId] || []) {
   const map = {};
   for (const ev of list) {
     if (Number(ev.d) === Number(day)) map[Number(ev.s)] = ev;
