@@ -1,19 +1,36 @@
 name: UWED Helpdesk Alerts & Moodle Cron
 
+# Backup scheduler. GitHub delays and drops frequent schedules (in practice this
+# runs a few times a day), so the app also ticks on user traffic, and an external
+# 5-minute pinger is recommended: see docs/DEPLOY.md.
 on:
   schedule:
-    # Runs every 5 minutes 24/7 in GitHub cloud (class reminders, custom daily digest, Moodle deadlines & grades)
     - cron: '*/5 * * * *'
   workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uwed-alerts-cron
+  cancel-in-progress: false
 
 jobs:
   dispatch-alerts:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 4
     steps:
-      - name: Trigger UWED Alerts & Moodle Sync
+      - name: Trigger background jobs
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          echo "Triggering cron_alerts at $(date -u)"
-          curl -fsS --max-time 28 -H "User-Agent: UWED-GitHub-Cron/1.0" \
-            "https://uwed-miniapp.vercel.app/api/telemetry?action=cron_alerts"
-          echo ""
+          # The server keeps its own schedule and a lease: a retry never sends twice.
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 65 -A "UWED-GitHub-Cron/2.0" \
+              ${CRON_SECRET:+-H "Authorization: Bearer $CRON_SECRET"} \
+              "https://uwed-miniapp.vercel.app/api/telemetry?action=cron_alerts"; then
+              exit 0
+            fi
+            echo "attempt $attempt failed"
+            sleep $((attempt * 10))
+          done
+          exit 1
