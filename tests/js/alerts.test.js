@@ -67,8 +67,9 @@ test("deadlines: one message per stage", async () => {
   const later = (h) => clock(clk.nowMs + h * 3600000);
   assert.equal((await run(db, clk)).length, 1);
   assert.equal((await run(db, later(1))).length, 0);
-  assert.equal((await run(db, later(17))).length, 1);
-  assert.equal((await run(db, later(38))).length, 1);
+  assert.equal((await run(db, later(17))).length, 0, "06:00: a day-ahead reminder waits for the morning");
+  assert.equal((await run(db, later(18))).length, 1);
+  assert.equal((await run(db, later(38))).length, 1, "03:00: two hours left cannot wait");
   assert.equal((await run(db, later(39))).length, 0);
   assert.equal((await run(db, later(41))).length, 0);
 });
