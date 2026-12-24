@@ -112,3 +112,14 @@ test("alert texts exist in every language", () => {
   const keys = Object.keys(T.ru).sort();
   for (const l of ["uz", "en"]) assert.deepEqual(Object.keys(T[l]).sort(), keys, l);
 });
+
+test("sending stops when the record of sent messages cannot be saved", async () => {
+  const plan = Array.from({ length: 50 }, (_, i) => ({ uid: String(i), chatId: String(i), kind: "class", text: "x", commit() {} }));
+  let sent = 0;
+  let saves = 0;
+  const go = (results) => dispatchAlerts(world(), plan, { batchSize: 10, send: async () => { sent++; return { ok: true }; }, save: async () => ({ ok: results[saves++] ?? true }) });
+  assert.equal((await go([false, false])).save_failed, true);
+  assert.deepEqual([sent, saves], [10, 2], "one batch, two attempts to save");
+  sent = saves = 0;
+  assert.equal((await go([false, true])).sent, 50, "a single failed write is retried");
+});
