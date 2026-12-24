@@ -6,6 +6,7 @@ const { setStorage } = require("../../lib/storage");
 const { resetDbCache, DB_FILE, _setCoalesceMs } = require("../../lib/db");
 const { resetSnapshotCache, SNAPSHOT_FILE } = require("../../lib/snapshot");
 const { clearUpstreamCache, _setHttp: setUpstreamHttp } = require("../../lib/upstream");
+const { _clearWeeks } = require("../../lib/schedule");
 const telegram = require("../../lib/telegram");
 const { resetRateLimits } = require("../../lib/ratelimit");
 const { SLOTS } = require("../../lib/time");
@@ -34,6 +35,7 @@ function setup({ db = {}, snapshot = baseSnapshot(), upstream = null, telegramRe
   resetDbCache();
   resetSnapshotCache();
   clearUpstreamCache();
+  _clearWeeks();
   resetRateLimits();
   setUpstreamHttp(async (url) => {
     if (!upstream) throw new Error("network disabled in tests");

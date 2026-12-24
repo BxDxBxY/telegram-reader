@@ -125,3 +125,32 @@ test("moodle: wrong password, outage, and partial data", async () => {
   assert.deepEqual([r.json.ok, r.json.partial, r.json.courses], [true, true, []]);
   moodle._setHttp(null);
 });
+
+test("a group's timetable comes from the room feeds of the asked week", async () => {
+  const asked = [];
+  const upstream = (url) => {
+    const q = url.searchParams;
+    asked.push(q.get("request_id"));
+    if (q.get("start_time") !== "2027-01-18" || q.get("request_id") !== "r2") return live([]);
+    return live([
+      { week_day: 2, slot_id: 3, title: "Economy", room_number: "B-202", groups: '"1-5a-26","1-6a-26"', study_type: "ACADEMIC" },
+      { week_day: 3, slot_id: 1, title: "Other", room_number: "B-202", groups: "11-5a-26", study_type: "ACADEMIC" },
+      { week_day: 4, slot_id: 1, title: "Law exam", room_number: "B-202", groups: "1-5a-26", study_type: "FINAL" },
+    ]);
+  };
+  setup({ upstream });
+  const next = await getSchedule({ type: "STUDENT", id: "grp:1-5a-26", week: "2027-01-18" });
+  assert.deepEqual([next.data.map((e) => e.title), next.fallback], [["Economy", "Law exam"], undefined]);
+  assert.ok(!asked.some((id) => /^grp/.test(id)), "the university does not know group IDs");
+  const empty = await getSchedule({ type: "STUDENT", id: "grp:1-5a-26", week: "2026-12-21" });
+  assert.deepEqual([empty.data, empty.fallback], [[], undefined], "no classes is an answer, not a reason to show another week");
+});
+
+test("an outage: groups use the stored week, and the scan gives up early", async () => {
+  let calls = 0;
+  const rooms = Array.from({ length: 200 }, (_, i) => ({ id: `r${i + 1}`, name: `A-${i}` }));
+  setup({ snapshot: baseSnapshot({ rooms }), upstream: () => { calls++; throw new Error("down"); } });
+  const s = await getSchedule({ type: "STUDENT", id: "grp:1-5a-26", week: "2026-12-21" });
+  assert.deepEqual([s.data.length, s.fallback, s.stale_week], [1, true, true]);
+  assert.ok(calls < 60, `${calls} calls to a server that is down`);
+});
