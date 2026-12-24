@@ -152,7 +152,30 @@ function toggleMapRenderMode() {
   }
 }
 
-function initMap3D(force3D = false) {
+const MAPLIBRE = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl";
+let mapLibreLoading = null;
+
+/** The 3D map engine weighs 800 KB, so it loads when the map is first opened. */
+function loadMapLibre() {
+  if (window.maplibregl) return Promise.resolve();
+  mapLibreLoading ??= new Promise((resolve, reject) => {
+    const css = Object.assign(document.createElement("link"), {
+      rel: "stylesheet", href: `${MAPLIBRE}.css`, crossOrigin: "anonymous",
+      integrity: "sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V",
+    });
+    const js = Object.assign(document.createElement("script"), {
+      src: `${MAPLIBRE}.js`, crossOrigin: "anonymous", onload: resolve, onerror: () => reject(new Error("map engine not loaded")),
+      integrity: "sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj",
+    });
+    document.head.append(css, js);
+  }).catch((e) => {
+    mapLibreLoading = null; // let the user try again
+    throw e;
+  });
+  return mapLibreLoading;
+}
+
+async function initMap3D(force3D = false) {
   const bList = (STATE.campusData && STATE.campusData.buildings) || [];
   const chipsEl = document.getElementById("map3dBuildingChips");
   if (chipsEl && bList.length) {
@@ -175,9 +198,22 @@ function initMap3D(force3D = false) {
     return;
   }
 
-  if (!window.maplibregl || !isWebGLAvailable()) {
+  if (!isWebGLAvailable()) {
     applyMapDisplayMode("2d");
     return;
+  }
+  if (!window.maplibregl) {
+    applyMapDisplayMode("2d"); // the drawn plan is usable while the engine loads
+    uwedMapMode = "3d";
+    try {
+      await loadMapLibre();
+    } catch (e) {
+      console.warn(e);
+      uwedMapMode = "2d";
+      if (force3D) showToast(inLang("⚠️ 3D-карта не загрузилась. Показан план кампуса.", "⚠️ 3D xarita yuklanmadi. Kampus sxemasi kõrsatildi.", "⚠️ The 3D map did not load. Showing the campus plan."));
+      return;
+    }
+    if (uwedMapMode === "2d" || uwedMapInstance) return; // the user chose the plan meanwhile
   }
 
   applyMapDisplayMode("3d");
