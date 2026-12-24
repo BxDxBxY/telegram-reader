@@ -25,7 +25,6 @@ test("page and scripts are consistent and parse", () => {
   for (const [f, src] of Object.entries(code)) assert.doesNotThrow(() => new vm.Script(src, { filename: f }));
   // The files share one global scope: a second `let x` would break the whole page.
   assert.doesNotThrow(() => new vm.Script(all));
-  for (const m of read("admin.html").matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new vm.Script(m[1]));
 });
 
 test("no function is declared twice", () => {
@@ -34,19 +33,23 @@ test("no function is declared twice", () => {
 });
 
 test("inline handlers call functions that exist", () => {
-  const missing = new Set();
-  for (const m of (html + all).matchAll(/\bon(?:click|change|input|focus|keydown)="([^"]*)"/g)) {
-    const js = m[1].replace(/\$\{[^}]*\}/g, "0");
-    for (const c of js.matchAll(/(?<![.\w])([a-zA-Z_]\w*)\(/g)) {
-      const n = c[1];
-      if (["if", "setTimeout", "confirm", "Number", "String", "open"].includes(n)) continue;
-      if (!new RegExp(`function ${n}\\b|window\\.${n} =`).test(all)) missing.add(n);
-    }
-  }
-  assert.deepEqual([...missing], []);
+  for (const [page, js] of [[html, all], [read("admin.html"), read("admin.js")]]) assert.deepEqual(missingHandlers(page, js), []);
 });
 
+function missingHandlers(page, js) {
+  const missing = new Set();
+  for (const m of (page + js).matchAll(/\bon(?:click|change|input|focus|keydown)="([^"]*)"/g)) {
+    for (const c of m[1].replace(/\$\{[^}]*\}/g, "0").matchAll(/(?<![.\w])([a-zA-Z_]\w*)\(/g)) {
+      const n = c[1];
+      if (["if", "setTimeout", "confirm", "Number", "String", "open"].includes(n)) continue;
+      if (!new RegExp(`function ${n}\\b|window\\.${n} =|const ${n} = `).test(js)) missing.add(n);
+    }
+  }
+  return [...missing];
+}
+
 test("scripts look up only elements that exist", () => {
+  assert.deepEqual([...read("admin.js").matchAll(/\$\("([\w-]+)"\)/g)].map((m) => m[1]).filter((id) => !read("admin.html").includes(`id="${id}"`)), []);
   const known = new Set([...(html + all).matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]));
   for (const m of all.matchAll(/\.id = "([\w-]+)"/g)) known.add(m[1]);
   const wanted = new Set([...all.matchAll(/getElementById\("([\w-]+)"\)/g)].map((m) => m[1]));
@@ -82,7 +85,7 @@ test("external text is escaped before it becomes HTML", () => {
     return line;
   };
   const bad = [];
-  for (const [f, src] of Object.entries(code)) {
+  for (const [f, src] of [...Object.entries(code), ["admin.js", read("admin.js")]]) {
     src.split("\n").forEach((line, i) => {
       if (!/<[a-z]+[ >]/i.test(line)) return;
       for (const m of withoutEscaped(line).matchAll(raw)) if (!m[0].includes("?")) bad.push(`${f}:${i + 1} ${m[0]}`);
