@@ -228,6 +228,8 @@ def upload_snapshot_to_vercel(snapshot: dict[str, Any], trigger_source: str = "o
                 print(f"[{ts_now}] [SUCCESS] Live update saved to Vercel cloud!")
                 print(f"          Rooms: {counts.get('rooms')} | Teachers: {counts.get('teachers')} | Events: {counts.get('events')}")
                 return True
+    except urllib.error.HTTPError as e:
+        print(f"[{ts_now}] [ERROR] Upload rejected: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:200]}")
     except Exception as e:
         print(f"[{ts_now}] [ERROR] Upload failed: {e}")
     return False

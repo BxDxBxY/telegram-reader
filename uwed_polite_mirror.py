@@ -36,6 +36,7 @@ import sqlite3
 import ssl
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -427,6 +428,9 @@ def upload_snapshot(snap: dict[str, Any]) -> bool:
             res = json.loads(resp.read().decode("utf-8"))
             print(f"  [Upload] Vercel response: {res}")
             return bool(res.get("success"))
+    except urllib.error.HTTPError as e:
+        print(f"  [Upload] Rejected: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:200]}")
+        return False
     except Exception as e:
         print(f"  [Upload] Error: {e}")
         return False

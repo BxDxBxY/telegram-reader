@@ -374,12 +374,32 @@ def upload_snapshot_to_vercel(snapshot: dict[str, Any], trigger_source: str = "c
                 return True
             notify_admin(f"⚠️ Vercel отклонил снапшот ({ts_now}): {str(data)[:300]}")
     except Exception as e:
-        print(f"[{ts_now}] [ERROR] Upload failed: {e}")
-        hint = ""
-        if "403" in str(e):
-            hint = "\n(403 — токен в Vercel UWED_HELPDESK_TOKEN не совпадает с токеном на этом ПК)"
-        notify_admin(f"❌ Ошибка загрузки в Vercel ({ts_now}): {e}{hint}")
+        reason = upload_error_text(e)
+        print(f"[{ts_now}] [ERROR] Upload failed: {reason}")
+        notify_admin(f"❌ Снимок не сохранён ({ts_now}): {reason}")
     return False
+
+
+UPLOAD_ERRORS = {
+    "storage_unavailable": "база данных недоступна, проверьте TELEMETRY_GH_TOKEN в Vercel",
+    "write_failed": "база данных не приняла запись",
+    "conflict": "снимок одновременно обновлял кто-то ещё, следующая попытка пройдёт сама",
+}
+
+
+def upload_error_text(e: Exception) -> str:
+    """The server answers 4xx/5xx with a JSON reason; say it in plain words."""
+    if not isinstance(e, urllib.error.HTTPError):
+        return str(e)
+    try:
+        code = str(json.loads(e.read().decode("utf-8")).get("error") or "")
+    except Exception:
+        code = ""
+    if e.code in (401, 403, 404):
+        return f"HTTP {e.code}: UWED_HELPDESK_TOKEN в Vercel не совпадает с токеном на этом ПК"
+    if e.code == 422:
+        return f"сервер отклонил неполный снимок и оставил прежний ({code or 'invalid'})"
+    return UPLOAD_ERRORS.get(code) or f"HTTP {e.code} {code}".strip()
 
 
 def register_relay_url_with_vercel(relay_url: str) -> bool:
