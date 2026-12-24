@@ -105,7 +105,17 @@ async function setLang(lang) {
   }
 }
 
+/** Labels written in index.html: Russian is the content, data-uz / data-en hold the rest. */
+function translatePageLabels() {
+  for (const el of document.querySelectorAll("[data-uz][data-en]")) {
+    const field = "placeholder" in el ? "placeholder" : "textContent";
+    if (el.dataset.ru === undefined) el.dataset.ru = el[field].trim();
+    el[field] = el.dataset[STATE.lang];
+  }
+}
+
 function applyTranslations() {
+  translatePageLabels();
   const t = T();
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
   const setPh = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.placeholder = v; };
@@ -152,7 +162,7 @@ function applyTranslations() {
       mapT: "3D Xarita", mapS: "Binolar va bõş xonalar",
       dT: "Rahbariyat · Nizom", dS: "Rektorat va hujjatlar",
       oT: "Imkoniyatlar", oS: "Grant va stajirovkalar",
-      lT: "Lost & Found", lS: "Topilma va kitob almashish",
+      lT: "Lost & Found", lS: "Topilma va kitob almaşiş",
       pbST: "Ta’lim · Moodle", pbSS: "Dedlaynlar, kurslar, HEMIS GPA",
       pbLT: "Almashinuv · Topilma", pbLS: "Kitob almashish va Lost&Found",
       psOT: "Xalqaro Grantlar va Almashinuv", psOS: "9 ta faol dastur — muddatni õtkazib yubormang",

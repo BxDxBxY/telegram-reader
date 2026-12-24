@@ -55,6 +55,19 @@ function toNewUz(str) {
     .replace(/ꞑ/g, "ng");
 }
 
+/** The text in the current language; for short phrases used in one place. */
+function inLang(ru, uz, en) {
+  return STATE.lang === "ru" ? ru : STATE.lang === "en" ? en : uz;
+}
+
+// The campus data has Uzbek and Russian names only.
+const BUILDING_EN = { A: "Block A", B: "Block B", C: "Block C (teaching building)", D: "Block D", F: "Block F", ECO: "Eco-library", Basseyn: "Swimming pool", KPP: "Entrance", SOK: "Conference hall" };
+
+/** Name of a building or a special room in the current language. */
+function placeName(place) {
+  return inLang(place.name_ru, toNewUz(place.name_uz), BUILDING_EN[place.code]) || place.name_uz || place.code || "";
+}
+
 // ── Who is using the app ──
 // Telegram signs the user (initData) when the app opens from an inline button or
 // the menu. Reply-keyboard buttons carry no signature, so the bot adds its own

@@ -120,7 +120,6 @@ function updateGpaRow(idx, field, val) {
 
 function recalcGpaSummary() {
   const t = T();
-  const isRu = STATE.lang === "ru";
   let sumKG = 0, sumKU = 0, sumK = 0;
   gpaSubjects.forEach((r) => {
     if (r.score === "" || r.score === null || isNaN(Number(r.score))) return;
@@ -146,7 +145,7 @@ function recalcGpaSummary() {
 
   // Show explicit Academic Period / Semester & Official HEMIS GPA if available
   if (periodEl) {
-    const periodTxt = localStorage.getItem("uwed_gpa_period") || (isRu ? "Текущий семестр (расчётный)" : "Joriy semestr (hisobiy)");
+    const periodTxt = localStorage.getItem("uwed_gpa_period") || (inLang("Текущий семестр (расчётный)", "Joriy semestr (hisobiy)", "Current semester (estimate)"));
     const hemisOfficial = localStorage.getItem("uwed_hemis_official_gpa");
     periodEl.textContent = hemisOfficial
       ? `📅 ${periodTxt} · 🏛 HEMIS GPA: ${hemisOfficial}`
@@ -162,14 +161,14 @@ function recalcGpaSummary() {
       if (Array.isArray(hist) && hist.length) {
         histBox.style.display = "block";
         histBox.innerHTML =
-          `<div style="font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:8px;">🏛 ${isRu ? "Официальная история GPA из HEMIS по периодам" : "HEMIS rasmiy GPA tarixi (davrlar bõyiça)"}</div>` +
+          `<div style="font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:8px;">🏛 ${inLang("Официальная история GPA из HEMIS по периодам", "HEMIS rasmiy GPA tarixi (davrlar bõyiça)", "Official GPA history from HEMIS")}</div>` +
           hist
             .map(
               (h) => `
               <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:10px; background:var(--bg-elevated); margin-bottom:5px; font-size:12px;">
                 <div>
                   <div style="font-weight:800; color:var(--text);">${esc(h.year || "—")} ${esc(h.level ? `· ${h.level}` : "")}</div>
-                  <div style="font-size:11px; color:var(--text-muted);">${esc(h.credits ? `${h.credits} kr.` : "")} ${esc(h.subjects ? `· ${h.subjects} fan` : "")}</div>
+                  <div style="font-size:11px; color:var(--text-muted);">${esc(h.credits ? `${h.credits} kr.` : "")} ${esc(h.subjects ? `· ${h.subjects} ${inLang("предм.", "fan", "subjects")}` : "")}</div>
                 </div>
                 <span style="font-size:14px; font-weight:800; color:#34d399;">${esc(h.gpa != null ? Number(h.gpa).toFixed(2) : "—")}</span>
               </div>`
@@ -215,7 +214,7 @@ function recalcGpaSummary() {
       const contract = (hp && hp.contract) || null;
       let exHtml = "";
       if (exams.length) {
-        exHtml += `<div style="font-size:12px; font-weight:800; color:#34d399; margin-bottom:6px;">📝 ${isRu ? "Экзамены и мидтермы (HEMIS)" : "Imtihonlar va nazoratlar (HEMIS)"} (${exams.length})</div>`;
+        exHtml += `<div style="font-size:12px; font-weight:800; color:#34d399; margin-bottom:6px;">📝 ${inLang("Экзамены и мидтермы (HEMIS)", "Imtihonlar va nazoratlar (HEMIS)", "Exams and midterms (HEMIS)")} (${exams.length})</div>`;
         exHtml += exams
           .slice(0, 8)
           .map(
@@ -235,11 +234,11 @@ function recalcGpaSummary() {
         const fmtNum = (n) => (n != null && !isNaN(Number(n)) ? Number(n).toLocaleString("ru-RU") : "—");
         exHtml += `
           <div style="margin-top:${exams.length ? "10px" : "0"}; padding:9px 11px; border-radius:10px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.22); font-size:12px;">
-            <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">💳 ${isRu ? "Контракт (HEMIS)" : "Kontrakt (HEMIS)"}${esc(contract.edu_year ? ` · ${contract.edu_year}` : "")}</div>
+            <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">💳 ${inLang("Контракт (HEMIS)", "Kontrakt (HEMIS)", "Contract (HEMIS)")}${esc(contract.edu_year ? ` · ${contract.edu_year}` : "")}</div>
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; color:var(--text-sec);">
-              <span>${isRu ? "Сумма" : "Summa"}: <b style="color:var(--text);">${fmtNum(cTotal)}</b></span>
-              <span>${isRu ? "Оплачено" : "Tõlangan"}: <b style="color:#34d399;">${fmtNum(contract.paid)}</b></span>
-              ${contract.debt ? `<span>${isRu ? "Долг" : "Qarz"}: <b style="color:#fb7185;">${fmtNum(contract.debt)}</b></span>` : ""}
+              <span>${inLang("Сумма", "Summa", "Total")}: <b style="color:var(--text);">${fmtNum(cTotal)}</b></span>
+              <span>${inLang("Оплачено", "Tõlangan", "Paid")}: <b style="color:#34d399;">${fmtNum(contract.paid)}</b></span>
+              ${contract.debt ? `<span>${inLang("Долг", "Qarz", "Debt")}: <b style="color:#fb7185;">${fmtNum(contract.debt)}</b></span>` : ""}
             </div>
           </div>`;
       }
@@ -284,7 +283,7 @@ async function importFromHemis() {
     stEl.textContent = "Login va parolni kiriting!";
     return;
   }
-  stEl.textContent = "⏳ student.uwed.uz bilan ulanmoqda...";
+  stEl.textContent = inLang("⏳ Подключаемся к student.uwed.uz…", "⏳ student.uwed.uz bilan ulanmoqda…", "⏳ Connecting to student.uwed.uz…");
 
   try {
     const loginRes = await fetch("https://student.uwed.uz/rest/v1/auth/login", {
@@ -314,7 +313,7 @@ async function importFromHemis() {
         }));
         saveGpaState();
         renderGpaTab();
-        stEl.textContent = `✅ ${items.length} ta fan student.uwed.uz dan yuklandi!`;
+        stEl.textContent = inLang(`✅ Загружено предметов: ${items.length}`, `✅ ${items.length} ta fan yuklandi`, `✅ Subjects loaded: ${items.length}`);
         document.getElementById("hemisPassInp").value = "";
         return;
       }
@@ -329,20 +328,20 @@ async function importFromHemis() {
       const pLabel = applyHemisResponse(res);
       const box = document.getElementById("hemisImportBox");
       if (box) box.style.display = "none";
-      const attNote = res.attendance && res.attendance.total_hours ? ` · NB: ${res.attendance.total_hours}ч` : "";
-      stEl.textContent = `✅ ${res.subjects.length} ta fan yuklandi (${pLabel}${attNote})!`;
+      const attNote = res.attendance && res.attendance.total_hours ? ` · NB: ${res.attendance.total_hours}` : "";
+      stEl.textContent = inLang(`✅ Загружено предметов: ${res.subjects.length} (${pLabel}${attNote})`, `✅ ${res.subjects.length} ta fan yuklandi (${pLabel}${attNote})`, `✅ Subjects loaded: ${res.subjects.length} (${pLabel}${attNote})`);
     } else {
-      stEl.textContent = "ℹ️ student.uwed.uz VPN-siz O'zbekiston tarmog'idan ochiladi.";
+      stEl.textContent = inLang("ℹ️ student.uwed.uz открывается только из Узбекистана и без VPN.", "ℹ️ student.uwed.uz faqat Õzbekiston tarmoğidan, VPNsiz oçiladi.", "ℹ️ student.uwed.uz only opens from Uzbekistan without a VPN.");
     }
   } catch (_) {
-    stEl.textContent = "❌ Ulanişda xatolik.";
+    stEl.textContent = inLang("❌ Не удалось подключиться.", "❌ Ulanişda xatolik.", "❌ Could not connect.");
   }
 }
 
 function applyHemisResponse(res) {
   gpaSubjects = res.subjects || gpaSubjects;
   localStorage.setItem("uwed_gpa_source", "hemis");
-  const pLabel = [res.education_year, res.semester_name || (res.semester ? `${res.semester}-semestr` : "")].filter(Boolean).join(" · ") || "HEMIS";
+  const pLabel = [res.education_year, res.semester_name || (res.semester ? inLang(`${res.semester}-й семестр`, `${res.semester}-semestr`, `Semester ${res.semester}`) : "")].filter(Boolean).join(" · ") || "HEMIS";
   localStorage.setItem("uwed_gpa_period", pLabel);
   if (res.gpa != null) localStorage.setItem("uwed_hemis_official_gpa", String(res.gpa));
   if (Array.isArray(res.gpa_list) && res.gpa_list.length) {
@@ -376,27 +375,26 @@ function applyHemisResponse(res) {
 
 async function refreshHemisSession() {
   haptic("medium");
-  const isRu = STATE.lang === "ru";
   const token = localStorage.getItem("uwed_hemis_token");
   const stEl = document.getElementById("hemisRefreshStatus");
   if (!token) {
     toggleHemisImportBox();
     return;
   }
-  if (stEl) stEl.textContent = isRu ? "⏳ Обновляем данные из student.uwed.uz..." : "⏳ student.uwed.uz dan yangilanmoqda...";
+  if (stEl) stEl.textContent = inLang("⏳ Обновляем данные из student.uwed.uz...", "⏳ student.uwed.uz dan yangilanmoqda...", "⏳ Updating from student.uwed.uz...");
   try {
     const res = await api("/api/uwed?action=hemis_refresh", { body: { token, semester: localStorage.getItem("uwed_hemis_cur_sem") || "" } });
     if (res && res.ok) {
       applyHemisResponse(res);
-      if (stEl) stEl.textContent = isRu ? "✅ Данные HEMIS обновлены!" : "✅ HEMIS ma'lumotlari yangilandi!";
-      showToast(isRu ? "✅ HEMIS обновлён!" : "✅ HEMIS yangilandi!");
+      if (stEl) stEl.textContent = inLang("✅ Данные HEMIS обновлены!", "✅ HEMIS ma'lumotlari yangilandi!", "✅ HEMIS data updated!");
+      showToast(inLang("✅ HEMIS обновлён!", "✅ HEMIS yangilandi!", "✅ HEMIS updated!"));
     } else {
-      if (stEl) stEl.textContent = isRu ? "⚠️ Сессия HEMIS истекла — войдите заново." : "⚠️ HEMIS sessiyasi tugadi — qayta kiring.";
+      if (stEl) stEl.textContent = inLang("⚠️ Сессия HEMIS истекла — войдите заново.", "⚠️ HEMIS sessiyasi tugadi — qayta kiring.", "⚠️ HEMIS session expired. Please sign in again.");
       const box = document.getElementById("hemisImportBox");
       if (box) box.style.display = "block";
     }
   } catch (_) {
-    if (stEl) stEl.textContent = isRu ? "⚠️ Ошибка сети (HEMIS работает без VPN в UZ)." : "⚠️ Tarmoq xatoligi.";
+    if (stEl) stEl.textContent = inLang("⚠️ Ошибка сети (HEMIS работает без VPN в UZ).", "⚠️ Tarmoqda xatolik.", "⚠️ Network error (HEMIS works without a VPN in Uzbekistan).");
   }
 }
 
@@ -405,7 +403,7 @@ function logoutHemis() {
   ["uwed_hemis_token", "uwed_hemis_profile", "uwed_hemis_official_gpa", "uwed_hemis_gpa_history", "uwed_hemis_semesters", "uwed_hemis_cur_sem"].forEach((k) => localStorage.removeItem(k));
   renderGpaTab();
   try { renderProfileTab(); } catch (_) {}
-  showToast(STATE.lang === "ru" ? "Вы вышли из HEMIS" : "HEMIS dan chiqdingiz");
+  showToast(inLang("Вы вышли из HEMIS", "HEMIS dan çiqdingiz", "Signed out of HEMIS"));
 }
 
 function switchHemisSubTab(sub) {
@@ -420,7 +418,6 @@ function switchHemisSubTab(sub) {
 }
 
 function renderHemisCabinetPanes() {
-  const isRu = STATE.lang === "ru";
   let hp = null;
   try { hp = JSON.parse(localStorage.getItem("uwed_hemis_profile") || "null"); } catch (_) {}
   const loginInp = document.getElementById("hemisLoginInp");
@@ -447,17 +444,17 @@ function renderHemisCabinetPanes() {
   if (nbPane) {
     const att = hp && hp.attendance;
     if (!att) {
-      nbPane.innerHTML = `<div class="panel" style="text-align:center;padding:18px;"><div style="font-size:13px;color:var(--text-sec);margin-bottom:10px;">${isRu ? "Войдите в HEMIS, чтобы видеть посещаемость (NB) по всем предметам и датам." : "Barcha fanlar va sanalar bo'yicha NB ni ko'rish uchun HEMIS ga kiring."}</div><button class="btn-sm" onclick="toggleHemisImportBox()">📥 ${isRu ? "Войти в HEMIS" : "HEMIS ga kirish"}</button></div>`;
+      nbPane.innerHTML = `<div class="panel" style="text-align:center;padding:18px;"><div style="font-size:13px;color:var(--text-sec);margin-bottom:10px;">${inLang("Войдите в HEMIS, чтобы видеть посещаемость (NB) по всем предметам и датам.", "Barça fanlar va sanalar bõyiça NB ni kõriş uçun HEMIS ga kiring.", "Sign in to HEMIS to see absences (NB) by subject and date.")}</div><button class="btn-sm" onclick="toggleHemisImportBox()">📥 ${inLang("Войти в HEMIS", "HEMIS ga kiriş", "Sign in to HEMIS")}</button></div>`;
     } else {
       const recs = Array.isArray(att.records) ? att.records : [];
       const bySubj = new Map();
       for (const r of recs) {
-        const sn = r.subject || (isRu ? "Предмет" : "Fan");
+        const sn = r.subject || (inLang("Предмет", "Fan", "Subject"));
         bySubj.set(sn, (bySubj.get(sn) || 0) + (Number(r.hours) || 2));
       }
       const subjRows = Array.from(bySubj.entries())
         .sort((a, b) => b[1] - a[1])
-        .map(([sn, hrs]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;"><span style="color:var(--text);">${esc(toNewUz(sn))}</span><b style="color:${hrs >= 8 ? "#e11d48" : "#d97706"};">${hrs} ${isRu ? "ч." : "s."}</b></div>`)
+        .map(([sn, hrs]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;"><span style="color:var(--text);">${esc(toNewUz(sn))}</span><b style="color:${hrs >= 8 ? "#e11d48" : "#d97706"};">${hrs} ${inLang("ч.", "s.", "h")}</b></div>`)
         .join("");
       const recRows = recs
         .slice(0, 35)
@@ -467,17 +464,17 @@ function renderHemisCabinetPanes() {
               <div style="font-weight:700;color:var(--text);">${esc(toNewUz(r.subject || "—"))}</div>
               <div style="font-size:11px;color:var(--text-muted);">${esc([r.date, r.time, r.type, r.teacher].filter(Boolean).join(" · "))}</div>
             </div>
-            <span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:${r.excused ? "rgba(245,158,11,0.16)" : "rgba(244,63,94,0.16)"};color:${r.excused ? "#d97706" : "#e11d48"};">${esc(r.hours)}ч ${r.excused ? (isRu ? "Уваж." : "Sababli") : "NB"}</span>
+            <span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:${r.excused ? "rgba(245,158,11,0.16)" : "rgba(244,63,94,0.16)"};color:${r.excused ? "#d97706" : "#e11d48"};">${esc(r.hours)}ч ${r.excused ? (inLang("Уваж.", "Sababli", "Excused")) : "NB"}</span>
           </div>`)
         .join("");
       nbPane.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
-          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:var(--text);">${esc(att.total_hours || 0)}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Всего NB" : "Jami NB"}</div></div>
-          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#e11d48;">${esc(att.unexcused_hours || 0)}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Неуваж." : "Sababsiz"}</div></div>
-          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#059669;">${esc(att.excused_hours || 0)}ч</div><div style="font-size:10.5px;color:var(--text-muted);">${isRu ? "Уважит." : "Sababli"}</div></div>
+          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:var(--text);">${esc(att.total_hours || 0)}</div><div style="font-size:10.5px;color:var(--text-muted);">${inLang("Всего NB", "Jami NB", "Total NB")}</div></div>
+          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#e11d48;">${esc(att.unexcused_hours || 0)}</div><div style="font-size:10.5px;color:var(--text-muted);">${inLang("Неуваж.", "Sababsiz", "Unexcused")}</div></div>
+          <div class="panel" style="margin:0;text-align:center;padding:10px;"><div style="font-size:20px;font-weight:800;color:#059669;">${esc(att.excused_hours || 0)}</div><div style="font-size:10.5px;color:var(--text-muted);">${inLang("Уважит.", "Sababli", "Excused")}</div></div>
         </div>
-        ${subjRows ? `<div class="panel" style="margin-bottom:10px;"><div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">📚 ${isRu ? "Пропуски по предметам" : "Fanlar bo'yicha NB"}</div>${subjRows}</div>` : ""}
-        <div class="panel"><div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">📅 ${isRu ? "История пропусков" : "NB tarixi"} (${recs.length})</div>${recRows || `<div style="font-size:12px;color:#059669;">🎉 ${isRu ? "Пропусков нет!" : "NB yo'q!"}</div>`}</div>`;
+        ${subjRows ? `<div class="panel" style="margin-bottom:10px;"><div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">📚 ${inLang("Пропуски по предметам", "Fanlar bõyiça NB", "Absences by subject")}</div>${subjRows}</div>` : ""}
+        <div class="panel"><div style="font-size:12.5px;font-weight:800;margin-bottom:8px;">📅 ${inLang("История пропусков", "NB tarixi", "Absence history")} (${recs.length})</div>${recRows || `<div style="font-size:12px;color:#059669;">🎉 ${inLang("Пропусков нет!", "NB yõq!", "No absences!")}</div>`}</div>`;
     }
   }
 
@@ -486,7 +483,7 @@ function renderHemisCabinetPanes() {
   if (exPane) {
     const exams = (hp && Array.isArray(hp.exams) ? hp.exams : []) || [];
     exPane.innerHTML = exams.length
-      ? `<div class="panel"><div style="font-size:13px;font-weight:800;margin-bottom:8px;">📝 ${isRu ? "Расписание экзаменов и мидтермов" : "Imtihonlar jadvali"} (${exams.length})</div>${exams
+      ? `<div class="panel"><div style="font-size:13px;font-weight:800;margin-bottom:8px;">📝 ${inLang("Расписание экзаменов и мидтермов", "Imtihonlar jadvali", "Exam and midterm timetable")} (${exams.length})</div>${exams
           .map(
             (ex) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-elevated);margin-bottom:6px;font-size:12.5px;">
@@ -498,7 +495,7 @@ function renderHemisCabinetPanes() {
             </div>`
           )
           .join("")}</div>`
-      : `<div class="panel" style="text-align:center;padding:18px;font-size:12.5px;color:var(--text-muted);">📝 ${isRu ? "Экзамены пока не назначены в HEMIS (или войдите в HEMIS)." : "HEMIS da imtihonlar hali belgilanmagan."}</div>`;
+      : `<div class="panel" style="text-align:center;padding:18px;font-size:12.5px;color:var(--text-muted);">📝 ${inLang("Экзамены пока не назначены в HEMIS (или войдите в HEMIS).", "HEMIS da imtihonlar hali belgilanmagan.", "No exams in HEMIS yet (or sign in to HEMIS).")}</div>`;
   }
 
   // Pane 4: Contract & Documents
@@ -509,17 +506,17 @@ function renderHemisCabinetPanes() {
     const fmtN = (n) => (n != null && !isNaN(Number(n)) ? Number(n).toLocaleString("ru-RU") : "—");
     const contractHtml = c
       ? `<div class="panel" style="margin-bottom:10px;border-color:rgba(2,132,199,0.35);">
-          <div style="font-size:13px;font-weight:800;color:#0284c7;margin-bottom:8px;">💳 ${isRu ? "Контракт" : "Kontrakt"}${esc(c.edu_year ? ` · ${c.edu_year}` : "")}</div>
+          <div style="font-size:13px;font-weight:800;color:#0284c7;margin-bottom:8px;">💳 ${inLang("Контракт", "Kontrakt", "Contract")}${esc(c.edu_year ? ` · ${c.edu_year}` : "")}</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
-            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;">${esc(fmtN(c.total ?? c.summa))}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Сумма" : "Summa"}</div></div>
-            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:#059669;">${esc(fmtN(c.paid))}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Оплачено" : "To'langan"}</div></div>
-            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:${c.debt ? "#e11d48" : "#059669"};">${esc(fmtN(c.debt))}</div><div style="font-size:10px;color:var(--text-muted);">${isRu ? "Долг" : "Qarz"}</div></div>
+            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;">${esc(fmtN(c.total ?? c.summa))}</div><div style="font-size:10px;color:var(--text-muted);">${inLang("Сумма", "Summa", "Total")}</div></div>
+            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:#059669;">${esc(fmtN(c.paid))}</div><div style="font-size:10px;color:var(--text-muted);">${inLang("Оплачено", "Tõlangan", "Paid")}</div></div>
+            <div style="padding:8px;border-radius:9px;background:var(--bg-elevated);"><div style="font-size:12px;font-weight:800;color:${c.debt ? "#e11d48" : "#059669"};">${esc(fmtN(c.debt))}</div><div style="font-size:10px;color:var(--text-muted);">${inLang("Долг", "Qarz", "Debt")}</div></div>
           </div>
-          ${c.pdf_url ? `<a href="${safeHref(c.pdf_url)}" target="_blank" rel="noopener" class="btn-sm" style="display:block;text-align:center;margin-top:8px;text-decoration:none;">📄 ${isRu ? "Скачать договор PDF" : "Shartnoma PDF"}</a>` : ""}
+          ${c.pdf_url ? `<a href="${safeHref(c.pdf_url)}" target="_blank" rel="noopener" class="btn-sm" style="display:block;text-align:center;margin-top:8px;text-decoration:none;">📄 ${inLang("Скачать договор PDF", "Şartnoma PDF", "Download contract PDF")}</a>` : ""}
         </div>`
-      : `<div class="panel" style="margin-bottom:10px;font-size:12px;color:var(--text-muted);">💳 ${isRu ? "Данные контракта отсутствуют (возможно, грант или HEMIS не подключён)." : "Kontrakt ma'lumotlari yo'q."}</div>`;
+      : `<div class="panel" style="margin-bottom:10px;font-size:12px;color:var(--text-muted);">💳 ${inLang("Данные контракта отсутствуют (возможно, грант или HEMIS не подключён).", "Kontrakt ma'lumotlari yõq.", "No contract data (you may have a grant, or HEMIS is not connected).")}</div>`;
     const docsHtml = docs.length
-      ? `<div class="panel"><div style="font-size:13px;font-weight:800;margin-bottom:8px;">📄 ${isRu ? "Документы и приказы (HEMIS)" : "Hujjatlar va buyruqlar"} (${docs.length})</div>${docs
+      ? `<div class="panel"><div style="font-size:13px;font-weight:800;margin-bottom:8px;">📄 ${inLang("Документы и приказы (HEMIS)", "Hujjatlar va buyruqlar", "Documents and orders (HEMIS)")} (${docs.length})</div>${docs
           .map(
             (d) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:var(--bg-elevated);margin-bottom:5px;font-size:12px;">
@@ -531,7 +528,7 @@ function renderHemisCabinetPanes() {
             </div>`
           )
           .join("")}</div>`
-      : `<div class="panel" style="font-size:12px;color:var(--text-muted);">📄 ${isRu ? "Официальных документов/приказов пока нет." : "Hujjatlar topilmadi."}</div>`;
+      : `<div class="panel" style="font-size:12px;color:var(--text-muted);">📄 ${inLang("Официальных документов/приказов пока нет.", "Hujjatlar topilmadi.", "No official documents or orders yet.")}</div>`;
     docPane.innerHTML = contractHtml + docsHtml;
   }
 }
@@ -562,13 +559,12 @@ async function syncHemisToBot(res, periodLabel) {
 
 async function switchHemisSemester(semCode, semName) {
   haptic("light");
-  const isRu = STATE.lang === "ru";
   const token = localStorage.getItem("uwed_hemis_token");
   if (!token) {
-    showToast(isRu ? "Войдите в HEMIS ещё раз, чтобы переключить семестр." : "Semestrni almashtirish uchun HEMIS ga qayta kiring.");
+    showToast(inLang("Войдите в HEMIS ещё раз, чтобы переключить семестр.", "Semestrni almaştiriş uçun HEMIS ga qayta kiring.", "Sign in to HEMIS again to switch the semester."));
     return;
   }
-  showToast(isRu ? `⏳ Загружаем ${semName}...` : `⏳ ${semName} yuklanmoqda...`);
+  showToast(inLang(`⏳ Загружаем ${semName}...`, `⏳ ${semName} yuklanmoqda...`, `⏳ Loading ${semName}...`));
   try {
     const res = await api("/api/uwed?action=hemis_semester", { body: { token, semester: semCode } });
     if (res && res.ok && Array.isArray(res.subjects) && res.subjects.length) {
@@ -579,9 +575,9 @@ async function switchHemisSemester(semCode, semName) {
       renderGpaTab();
       showToast(`✅ ${semName} (${res.subjects.length})`);
     } else {
-      showToast(isRu ? "Сессия HEMIS истекла — войдите снова в HEMIS Import." : "HEMIS sessiyasi tugadi — qayta kiring.");
+      showToast(inLang("Сессия HEMIS истекла — войдите снова в HEMIS Import.", "HEMIS sessiyasi tugadi — qayta kiring.", "HEMIS session expired. Please sign in again."));
     }
   } catch (_) {
-    showToast(isRu ? "Ошибка загрузки семестра." : "Yuklashda xatolik.");
+    showToast(inLang("Ошибка загрузки семестра.", "Yuklaşda xatolik.", "Could not load the semester."));
   }
 }

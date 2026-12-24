@@ -34,13 +34,6 @@ function renderFloorPills() {
 function toggleRoomsViewMode() {
   haptic("light");
   STATE.roomsViewMode = STATE.roomsViewMode === "floors" ? "grid" : "floors";
-  const btn = document.getElementById("btnRoomsViewMode");
-  const isRu = STATE.lang === "ru";
-  if (btn) {
-    btn.textContent = STATE.roomsViewMode === "floors"
-      ? (isRu ? "🗂 Карточки" : "🗂 Kartalar")
-      : (isRu ? "🏢 По этажам" : "🏢 Qavatlar");
-  }
   renderRoomsTab();
 }
 
@@ -256,8 +249,10 @@ function toggleRoomTypeFilter(typeCode) {
 }
 
 function renderRoomsTab() {
+  document.getElementById("btnRoomsViewMode").textContent = STATE.roomsViewMode === "floors"
+    ? inLang("🗂 Карточки", "🗂 Kartalar", "🗂 Cards")
+    : inLang("🏢 По этажам", "🏢 Qavatlar", "🏢 By floor");
   const t = T();
-  const isRu = STATE.lang === "ru";
   const candidates = getFilteredRoomsForState();
   const freeItems = [];
   const busyItems = [];
@@ -298,14 +293,12 @@ function renderRoomsTab() {
   const bestTag = document.getElementById("roomsBestPickTag");
   if (sumTxt) {
     const totalCnt = freeItems.length + busyItems.length;
-    sumTxt.textContent = isRu
-      ? `🟢 Свободно: ${freeItems.length}${STATE.onlyFree ? "" : ` из ${totalCnt}`} · ${STATE.slot}-я пара`
-      : `🟢 Bõş: ${freeItems.length}${STATE.onlyFree ? "" : ` / ${totalCnt}`} · ${STATE.slot}-juftlik`;
+    sumTxt.textContent = inLang(`🟢 Свободно: ${freeItems.length}${STATE.onlyFree ? "" : ` из ${totalCnt}`} · ${STATE.slot}-я пара`, `🟢 Bõş: ${freeItems.length}${STATE.onlyFree ? "" : ` / ${totalCnt}`} · ${STATE.slot}-juftlik`, `🟢 Free: ${freeItems.length}${STATE.onlyFree ? "" : ` of ${totalCnt}`} · slot ${STATE.slot}`);
   }
   if (bestTag) {
     const topPick = freeItems.find((x) => x.isBest) || freeItems[0];
     bestTag.textContent = topPick
-      ? (isRu ? `🔥 Лучшая: ${topPick.r.name}` : `🔥 Eng yaxşi: ${topPick.r.name}`)
+      ? (inLang(`🔥 Лучшая: ${topPick.r.name}`, `🔥 Eng yaxşi: ${topPick.r.name}`, `🔥 Best: ${topPick.r.name}`))
       : "";
   }
 
@@ -333,7 +326,7 @@ function renderRoomsTab() {
     const sortedGroups = Array.from(groups.values()).sort((a, b) => a.bld.localeCompare(b.bld) || a.fl - b.fl);
     grid.innerHTML = sortedGroups
       .map((g) => {
-        const flLbl = isRu ? `Блок ${g.bld} · ${g.fl}-й этаж` : `${g.bld}-blok · ${g.fl}-qavat`;
+        const flLbl = inLang(`Блок ${g.bld} · ${g.fl}-й этаж`, `${g.bld}-blok · ${g.fl}-qavat`, `Block ${g.bld} · floor ${g.fl}`);
         const chips = g.list
           .map(({ r, isFree, isBest }) => {
             const cls = !isFree ? "busy" : isBest ? "best" : "";
@@ -356,7 +349,7 @@ function renderRoomsTab() {
 
   const buildDayDotsHtml = (roomId) => {
     const dm = getRoomDayEvents(roomId, STATE.day);
-    let h = '<div class="room-day-dots" title="1–8 пара">';
+    let h = '<div class="room-day-dots" title="1–8">';
     for (let s = 1; s <= 8; s++) {
       const busyCls = dm[s] ? " busy" : "";
       const curCls = Number(STATE.slot) === s ? " cur" : "";

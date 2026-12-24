@@ -29,7 +29,7 @@ function renderProfileTab() {
     const metaParts = [];
     if (hemisProf && hemisProf.faculty) metaParts.push(hemisProf.faculty);
     if (hemisProf && hemisProf.level) metaParts.push(hemisProf.level);
-    if (hemisProf && hemisProf.group) metaParts.push(`Гр. ${hemisProf.group}`);
+    if (hemisProf && hemisProf.group) metaParts.push(inLang(`Гр. ${hemisProf.group}`, `${hemisProf.group}-guruh`, `Group ${hemisProf.group}`));
     metaParts.push(`TG-ID: ${u.id}`);
     metaEl.textContent = metaParts.join(" · ");
   }
@@ -54,7 +54,7 @@ function renderProfileTab() {
       pMdl.style.borderColor = "rgba(16,185,129,0.4)";
       pMdl.style.color = "#34d399";
     } else {
-      pMdl.textContent = "🎓 Moodle: Подключить →";
+      pMdl.textContent = inLang("🎓 Moodle: подключить →", "🎓 Moodle: ulaş →", "🎓 Moodle: connect →");
       pMdl.style.background = "rgba(245,158,11,0.14)";
       pMdl.style.borderColor = "rgba(245,158,11,0.35)";
       pMdl.style.color = "#fbbf24";
@@ -67,7 +67,7 @@ function renderProfileTab() {
       pHem.style.borderColor = "rgba(16,185,129,0.4)";
       pHem.style.color = "#34d399";
     } else {
-      pHem.textContent = "🏛 HEMIS: Войти →";
+      pHem.textContent = inLang("🏛 HEMIS: войти →", "🏛 HEMIS: kiriş →", "🏛 HEMIS: sign in →");
       pHem.style.background = "rgba(56,189,248,0.12)";
       pHem.style.borderColor = "rgba(56,189,248,0.32)";
       pHem.style.color = "#38bdf8";
@@ -76,7 +76,7 @@ function renderProfileTab() {
   if (pBot) {
     const botSynced = Boolean(STATE.serverMoodle && STATE.serverMoodle.connected);
     const dt = STATE.digestTime || localStorage.getItem("uwed_digest_time") || "07:45";
-    pBot.textContent = botSynced ? `🤖 Бот ✅ (${dt})` : `🤖 Уведомления (${dt})`;
+    pBot.textContent = botSynced ? inLang(`🤖 Бот ✅ (${dt})`, `🤖 Bot ✅ (${dt})`, `🤖 Bot ✅ (${dt})`) : inLang(`🤖 Уведомления (${dt})`, `🤖 Bildirişnomalar (${dt})`, `🤖 Notifications (${dt})`);
   }
 
   // Moodle Deadlines & HEMIS Attendance KPI tiles
@@ -86,10 +86,10 @@ function renderProfileTab() {
       const dlCount = (verifiedMoodle.deadlines || []).length;
       const grCount = (verifiedMoodle.grades || []).length;
       dlVal.style.color = dlCount > 0 ? "#fbbf24" : "#34d399";
-      dlVal.textContent = `${dlCount} дедл. · ${grCount} оц.`;
+      dlVal.textContent = inLang(`${dlCount} дедл. · ${grCount} оц.`, `${dlCount} dedlayn · ${grCount} baho`, `${dlCount} due · ${grCount} grades`);
     } else {
       dlVal.style.color = "var(--text-muted)";
-      dlVal.textContent = "Подключить →";
+      dlVal.textContent = inLang("Подключить →", "Ulaş →", "Connect →");
     }
   }
   const attVal = document.getElementById("profAttVal");
@@ -97,10 +97,10 @@ function renderProfileTab() {
     if (hemisProf && hemisProf.attendance) {
       const hrs = Number(hemisProf.attendance.total_hours || 0);
       attVal.style.color = hrs > 20 ? "#fb7185" : hrs > 0 ? "#fbbf24" : "#34d399";
-      attVal.textContent = hrs > 0 ? `${hrs} ч пропусков` : "0 ч (Отлично!)";
+      attVal.textContent = hrs > 0 ? inLang(`${hrs} ч пропусков`, `${hrs} soat NB`, `${hrs} h missed`) : inLang("0 ч, отлично!", "0 soat, a’lo!", "0 h, great!");
     } else {
       attVal.style.color = "#a78bfa";
-      attVal.textContent = "Войти в HEMIS →";
+      attVal.textContent = inLang("Войти в HEMIS →", "HEMISga kiriş →", "Sign in to HEMIS →");
     }
   }
 
@@ -119,7 +119,7 @@ function renderProfileTab() {
         if (unpinBtn) unpinBtn.style.display = "none";
       }
     } else {
-      pinVal.textContent = t.profNotPinned || "Выбрать группу →";
+      pinVal.textContent = t.profNotPinned;
       if (unpinBtn) unpinBtn.style.display = "none";
     }
   }
@@ -198,7 +198,6 @@ async function renderProfileCalendar() {
   if (!strip || !out) return;
 
   const t = T();
-  const isRu = STATE.lang === "ru";
   const cur = detectCurrentSlotAndDay();
   if (!STATE.profCalDay) STATE.profCalDay = cur.day || 1;
   if (!STATE.profCalDate) STATE.profCalDate = computeDateForWeekday(getTashkentNow().toISOString().slice(0, 10), STATE.profCalDay);
@@ -232,7 +231,7 @@ async function renderProfileCalendar() {
 
   const rawPin = localStorage.getItem("uwed_pinned_profile");
   if (rawPin && (!Array.isArray(STATE.pinnedScheduleEvents) || !STATE.pinnedScheduleEvents.length)) {
-    out.innerHTML = `<div class="empty-msg" style="padding:14px;">⏳ ${isRu ? "Загружаем расписание..." : "Jadval yuklanmoqda..."}</div>`;
+    out.innerHTML = `<div class="empty-msg" style="padding:14px;">⏳ ${inLang("Загружаем расписание...", "Jadval yuklanmoqda...", "Loading the timetable...")}</div>`;
     await loadPinnedScheduleEvents();
   }
 
@@ -289,7 +288,7 @@ async function renderProfileCalendar() {
           <div class="slot-row" style="border-left:4px solid #f59e0b; background:rgba(245,158,11,0.1); margin-bottom:6px;">
             <div class="slot-time" style="color:#fbbf24;">⏳ MOODLE<span>${dlHm}</span></div>
             <div class="slot-info">
-              <div class="slot-subj" style="color:#fbbf24;">📝 ${esc(dl.name || "Задание")}</div>
+              <div class="slot-subj" style="color:#fbbf24;">📝 ${esc(dl.name || inLang("Задание", "Topşiriq", "Assignment"))}</div>
               <div class="slot-meta">📚 ${esc(dl.course || "Moodle")}</div>
             </div>
           </div>`);
@@ -304,7 +303,7 @@ async function renderProfileCalendar() {
       <div class="slot-row" style="border-left:4px solid #fb7185; background:rgba(244,63,94,0.12); margin-bottom:6px;">
         <div class="slot-time" style="color:#fb7185;">📝 EXAM<span>${esc(ex.time || "09:00")}</span></div>
         <div class="slot-info">
-          <div class="slot-subj" style="color:#fda4af;">🏛 ${esc(toNewUz(ex.subject || "Экзамен"))}</div>
+          <div class="slot-subj" style="color:#fda4af;">🏛 ${esc(toNewUz(ex.subject || inLang("Экзамен", "Imtihon", "Exam")))}</div>
           <div class="slot-meta">${esc([ex.type || ex.exam_type, ex.room || ex.auditorium ? `🚪 ${ex.room || ex.auditorium}` : "", ex.teacher].filter(Boolean).join(" · "))}</div>
         </div>
       </div>`);
@@ -312,9 +311,9 @@ async function renderProfileCalendar() {
 
   if (!blocks.length) {
     if (!rawPin) {
-      out.innerHTML = `<div class="empty-msg" style="padding:14px;">${isRu ? "Закрепите своё расписание, чтобы видеть пары в календаре." : "Kalendarda darslarni kõriş uçun jadvaliꞑizni biriktiring."}<div style="margin-top:8px;"><button class="btn-sm" onclick="switchTab('students')">📌 ${isRu ? "Выбрать группу / студента" : "Guruh / talabani tanlaş"}</button></div></div>`;
+      out.innerHTML = `<div class="empty-msg" style="padding:14px;">${inLang("Закрепите своё расписание, чтобы видеть пары в календаре.", "Kalendarda darslarni kõriş uçun jadvalingizni biriktiring.", "Pin your timetable to see classes in the calendar.")}<div style="margin-top:8px;"><button class="btn-sm" onclick="switchTab('students')">📌 ${inLang("Выбрать группу / студента", "Guruh / talabani tanlaş", "Choose a group / student")}</button></div></div>`;
     } else {
-      out.innerHTML = `<div class="empty-msg" style="padding:14px;">🎉 ${esc(isRu ? `На ${selIso} пар, дедлайнов и событий нет!` : `${selIso} kuni dars va tadbirlar yõq!`)}</div>`;
+      out.innerHTML = `<div class="empty-msg" style="padding:14px;">🎉 ${esc(inLang(`На ${selIso} пар, дедлайнов и событий нет!`, `${selIso} kuni dars va tadbirlar yõq!`, `No classes, deadlines or events on ${selIso}!`))}</div>`;
     }
   } else {
     out.innerHTML = blocks.join("");
@@ -325,7 +324,7 @@ async function exportPinnedProfileIcs(period) {
   haptic("medium");
   const rawPin = localStorage.getItem("uwed_pinned_profile");
   if (!rawPin) {
-    showToast(STATE.lang === "ru" ? "Сначала закрепите расписание!" : "Avval jadvaliꞑizni biriktiring!");
+    showToast(inLang("Сначала закрепите расписание!", "Avval jadvalingizni biriktiring!", "Pin your timetable first!"));
     switchTab("students");
     return;
   }

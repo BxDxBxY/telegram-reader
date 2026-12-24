@@ -61,7 +61,7 @@ function renderHomeDashboard() {
       const pinRaw = localStorage.getItem("uwed_pinned_profile");
       if (pinRaw) {
         const pin = JSON.parse(pinRaw);
-        schValEl.textContent = (pin.title || "").split(" ").slice(0, 2).join(" ") || (isRu ? "Моё" : "Mening");
+        schValEl.textContent = (pin.title || "").split(" ").slice(0, 2).join(" ") || (inLang("Моё", "Mening", "Mine"));
       } else {
         schValEl.textContent = isRu ? "Выбрать →" : (isEn ? "Select →" : "Tanlaş →");
       }
@@ -83,15 +83,15 @@ function renderHomeDashboard() {
         const nextCls = todayClasses.find((e) => Number(e.slot_id || e.s) >= Number(cur.slot)) || todayClasses[0];
         const nextSlot = STATE.slots.find((s) => Number(s.id) === Number(nextCls.slot_id || nextCls.s));
         parts.push(
-          `📚 <b>${todayClasses.length} ${isRu ? "пар(ы)" : "dars"}</b>` +
-            (nextCls ? ` · ${isRu ? "ближ." : "keyingi"}: <b>${esc(toNewUz(nextCls.title || nextCls.t || "").slice(0, 28))}</b>${esc(nextSlot ? ` (${nextSlot.start_time})` : "")}` : "")
+          `📚 <b>${todayClasses.length} ${inLang("пар(ы)", "dars", "classes")}</b>` +
+            (nextCls ? ` · ${inLang("ближ.", "keyingi", "next")}: <b>${esc(toNewUz(nextCls.title || nextCls.t || "").slice(0, 28))}</b>${esc(nextSlot ? ` (${nextSlot.start_time})` : "")}` : "")
         );
       }
       if (mdlIdent && Array.isArray(mdlIdent.deadlines)) {
         const nowSec = Math.floor(Date.now() / 1000);
         const soon48 = mdlIdent.deadlines.filter((d) => d.time && d.time > nowSec && d.time - nowSec <= 48 * 3600);
         if (soon48.length) {
-          parts.push(`⏳ <b>${soon48.length} ${isRu ? "дедл. Moodle в 48ч" : "Moodle dedlayn (48s)"}</b>: ${esc(soon48[0].name || "")}`);
+          parts.push(`⏳ <b>${soon48.length} ${inLang("дедл. Moodle в 48ч", "Moodle dedlayn (48s)", "Moodle deadlines in 48h")}</b>: ${esc(soon48[0].name || "")}`);
         }
       }
       try {
@@ -101,7 +101,7 @@ function renderHomeDashboard() {
           .filter((ex) => ex && ex.date && String(ex.date) >= todayIso)
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
         if (nextEx) {
-          parts.push(`📝 <b>${isRu ? "Ближайший экзамен" : "Yaqin imtihon"}:</b> ${esc(toNewUz(nextEx.subject || ""))} (${esc(nextEx.date)}${esc(nextEx.time ? ` ${nextEx.time}` : "")})`);
+          parts.push(`📝 <b>${inLang("Ближайший экзамен", "Yaqin imtihon", "Next exam")}:</b> ${esc(toNewUz(nextEx.subject || ""))} (${esc(nextEx.date)}${esc(nextEx.time ? ` ${nextEx.time}` : "")})`);
         }
       } catch (_) {}
       if (parts.length) {
@@ -129,7 +129,7 @@ function renderHomeDashboard() {
         chips.push(`<div class="campus-extra-chip" onclick="openBlockFromHome('TTJ-B')">🏠 TTJ-B</div>`);
       }
       for (const b of extras) {
-        const nm = b["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || b.name_uz || b.code;
+        const nm = placeName(b);
         const ic = icons[b.code] || "📍";
         chips.push(`<div class="campus-extra-chip" onclick="switchTab('map'); setTimeout(()=>selectMap3DBuilding(${jsArg(b.code)}), 200);">${ic} ${esc(nm)}</div>`);
       }
@@ -245,8 +245,8 @@ function resolveStudentDisplayName(s) {
     : toNewUz(rawFull || idNum || sid);
   const subParts = [];
   if (group) subParts.push(group);
-  if (alias) subParts.push(STATE.lang === "ru" ? "Имя сохранено" : "Ism saqlangan");
-  else if (isNumericOnly) subParts.push(STATE.lang === "ru" ? "ID студента (нажмите, чтобы открыть и подписать имя)" : "Talaba ID (ochib ism qo'shish mumkin)");
+  if (alias) subParts.push(inLang("Имя сохранено", "Ism saqlangan", "Name saved"));
+  else if (isNumericOnly) subParts.push(inLang("ID студента (нажмите, чтобы открыть и подписать имя)", "Talaba ID (oçib ism qõşiş mumkin)", "Student ID (tap to open and add a name)"));
   return { name: displayName, sub: subParts.join(" · "), isNumericOnly, rawId: idNum || rawFull };
 }
 
@@ -280,7 +280,7 @@ function clearSearchHistory() {
   const hBox = document.getElementById("heroGlobalSearchResults");
   if (hBox) hBox.style.display = "none";
   if (STATE.tab === "students") renderStudentsDefault();
-  showToast(STATE.lang === "ru" ? "История поиска очищена" : "Qidiruv tarixi tozalandi");
+  showToast(inLang("История поиска очищена", "Qidiruv tarixi tozalandi", "Search history cleared"));
 }
 
 function openHistoryEntry(kind, id, title) {
@@ -292,7 +292,6 @@ function openHistoryEntry(kind, id, title) {
 }
 
 function renderSearchHistoryHtml(filterKind = null) {
-  const isRu = STATE.lang === "ru";
   let list = getSearchHistory();
   if (filterKind) list = list.filter((x) => x.kind === filterKind);
   if (!list.length) return "";
@@ -300,8 +299,8 @@ function renderSearchHistoryHtml(filterKind = null) {
   return `
     <div style="margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 4px 6px;">
-        <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">🕘 ${isRu ? "История поиска" : "Qidiruv tarixi"}</span>
-        <button onclick="clearSearchHistory()" style="background:none; border:none; color:#fb7185; font-size:11.5px; font-weight:700; cursor:pointer; padding:2px 6px;">${isRu ? "Очистить" : "Tozalash"}</button>
+        <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">🕘 ${inLang("История поиска", "Qidiruv tarixi", "Search history")}</span>
+        <button onclick="clearSearchHistory()" style="background:none; border:none; color:#fb7185; font-size:11.5px; font-weight:700; cursor:pointer; padding:2px 6px;">${inLang("Очистить", "Tozalaş", "Clear")}</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:6px;">
         ${list
@@ -397,7 +396,7 @@ const SEARCH_ICONS = { rooms: "🚪", teachers: "👨‍🏫", groups: "👥", s
 const SEARCH_ORDER = ["rooms", "teachers", "groups", "students", "events", "lost_found", "places"];
 let heroSearch = { q: "", timer: null, hits: [] };
 
-const inLang = (o) => (o && (o[STATE.lang] || o.ru || o.uz)) || "";
+const textOf = (o) => (o && (o[STATE.lang] || o.ru || o.uz)) || "";
 const byLang = (o, field) => o[`${field}_${STATE.lang}`] || o[`${field}_ru`] || o[`${field}_uz`] || "";
 
 /** Buildings, services, leadership: only the device knows these. */
@@ -415,7 +414,7 @@ function searchPlaces(query) {
     }
   }
   for (const p of data.leadership || []) {
-    if (`${inLang(p.name)} ${inLang(p.title)}`.toLowerCase().includes(q)) hits.push({ title: inLang(p.name), sub: inLang(p.title), act: () => switchTab("docs") });
+    if (`${textOf(p.name)} ${textOf(p.title)}`.toLowerCase().includes(q)) hits.push({ title: textOf(p.name), sub: textOf(p.title), act: () => switchTab("docs") });
   }
   return hits.slice(0, 5);
 }

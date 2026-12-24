@@ -124,7 +124,7 @@ function renameCurrentStudentModal() {
     bar.style.display = "none";
     return;
   }
-  inp.placeholder = STATE.lang === "ru" ? "Введите ФИО студента..." : "Talaba F.I.Sh. ni kiriting...";
+  inp.placeholder = inLang("Введите ФИО студента...", "Talaba F.I.Sh. ni kiriting...", "Enter the student's full name...");
   inp.value = getStudentAlias(ctx.id) || "";
   bar.style.display = "block";
   setTimeout(() => inp.focus(), 60);
@@ -135,7 +135,6 @@ function saveInlineStudentRename() {
   const bar = document.getElementById("modalRenameBar");
   const inp = document.getElementById("modalRenameInput");
   if (!ctx || ctx.kind !== "STUDENT" || !inp) return;
-  const isRu = STATE.lang === "ru";
   const clean = (inp.value || "").trim();
   setStudentAlias(ctx.id, clean);
   const rawClean = String(ctx.rawTitle || ctx.title || "").replace(/^Talaba:\s*/i, "").replace(/^Студент:\s*/i, "");
@@ -147,7 +146,7 @@ function saveInlineStudentRename() {
   addToSearchHistory({ kind: "STUDENT", id: ctx.id, title: newTitle, sub: ctx.resolvedGroup || "" });
   if (bar) bar.style.display = "none";
   inp.blur();
-  showToast(clean ? (isRu ? `✅ Имя сохранено: ${clean}` : `✅ Ism saqlandi: ${clean}`) : (isRu ? "Имя сброшено" : "Ism o'chirildi"));
+  showToast(clean ? (inLang(`✅ Имя сохранено: ${clean}`, `✅ Ism saqlandi: ${clean}`, `✅ Name saved: ${clean}`)) : (inLang("Имя сброшено", "Ism õçirildi", "Name removed")));
 }
 
 async function openPersonModal(type, id, title) {
@@ -182,13 +181,13 @@ async function openPersonModal(type, id, title) {
   if (renBtn) {
     const isStuId = type === "STUDENT" && !String(id).startsWith("grp:");
     renBtn.style.display = isStuId ? "inline-block" : "none";
-    renBtn.textContent = alias ? (STATE.lang === "ru" ? "✏️ Изм." : "✏️ Tahrir") : (STATE.lang === "ru" ? "✏️ Имя" : "✏️ Ism");
+    renBtn.textContent = alias ? (inLang("✏️ Изм.", "✏️ Tahrir", "✏️ Edit")) : (inLang("✏️ Имя", "✏️ Ism", "✏️ Name"));
   }
   addToSearchHistory({
     kind: type,
     id,
     title: displayTitle,
-    sub: type === "TEACHER" ? (STATE.lang === "ru" ? "Преподаватель" : "O'qituvchi") : (STATE.lang === "ru" ? "Студент" : "Talaba"),
+    sub: type === "TEACHER" ? (inLang("Преподаватель", "Õqituvçi", "Teacher")) : (inLang("Студент", "Talaba", "Student")),
   });
   const dp = document.getElementById("modalDatePicker");
   if (dp) dp.value = dateForDay;
@@ -405,14 +404,14 @@ function openClassDetailModal(ev, slotObj, fallbackRoom = "") {
 
   const rows = [];
   if (roomName) {
-    const rSpecs = matchedRoom ? ` · ${matchedRoom.floor || "?"} ${isRu ? "эт." : "qavat"} · ${matchedRoom.capacity || 30} ${isRu ? "мест" : "õrin"}` : "";
-    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "АУДИТОРИЯ" : "AUDITORIYA"}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">🚪 ${esc(roomName)}${esc(rSpecs)}</div></div>${matchedRoom ? `<button class="btn-sm" onclick="closeClassDetailModal();openRoomModal(${jsArg(matchedRoom.id)})">${isRu ? "Открыть →" : "Oçiş →"}</button>` : ""}</div>`);
+    const rSpecs = matchedRoom ? ` · ${matchedRoom.floor || "?"} ${inLang("эт.", "qavat", "fl.")} · ${matchedRoom.capacity || 30} ${inLang("мест", "õrin", "seats")}` : "";
+    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${inLang("АУДИТОРИЯ", "AUDITORIYA", "ROOM")}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">🚪 ${esc(roomName)}${esc(rSpecs)}</div></div>${matchedRoom ? `<button class="btn-sm" onclick="closeClassDetailModal();openRoomModal(${jsArg(matchedRoom.id)})">${inLang("Открыть →", "Oçiş →", "Open →")}</button>` : ""}</div>`);
   }
   if (instructor) {
-    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "ПРЕПОДАВАТЕЛЬ" : "ÕQITUVÇI"}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">👨‍🏫 ${esc(instructor)}</div></div>${matchedTeacher ? `<button class="btn-sm" onclick="closeClassDetailModal();openPersonModal('TEACHER',${jsArg(matchedTeacher.id)},${jsArg(String(matchedTeacher.full_name || instructor).replace(/'/g, ""))})">${isRu ? "Радар →" : "Radar →"}</button>` : ""}</div>`);
+    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${inLang("ПРЕПОДАВАТЕЛЬ", "ÕQITUVÇI", "TEACHER")}</div><div style="font-size:13.5px;font-weight:800;margin-top:2px;">👨‍🏫 ${esc(instructor)}</div></div>${matchedTeacher ? `<button class="btn-sm" onclick="closeClassDetailModal();openPersonModal('TEACHER',${jsArg(matchedTeacher.id)},${jsArg(String(matchedTeacher.full_name || instructor).replace(/'/g, ""))})">${inLang("Радар →", "Radar →", "Radar →")}</button>` : ""}</div>`);
   }
   if (groups || stream) {
-    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;"><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${isRu ? "ГРУППЫ / ПОТОК" : "GURUHLAR / OQIM"}</div><div style="font-size:13px;font-weight:700;margin-top:2px;">👥 ${esc([groups, stream].filter(Boolean).join(" · "))}</div></div>`);
+    rows.push(`<div class="panel" style="margin:0;padding:10px 12px;"><div style="font-size:10.5px;color:var(--text-muted);font-weight:700;">${inLang("ГРУППЫ / ПОТОК", "GURUHLAR / OQIM", "GROUPS / STREAM")}</div><div style="font-size:13px;font-weight:700;margin-top:2px;">👥 ${esc([groups, stream].filter(Boolean).join(" · "))}</div></div>`);
   }
   document.getElementById("cdMetaGrid").innerHTML = rows.join("");
 
@@ -420,7 +419,7 @@ function openClassDetailModal(ev, slotObj, fallbackRoom = "") {
   if (matchedRoom) {
     actions.push(`<button class="btn-sm" style="flex:1;padding:9px;" onclick="closeClassDetailModal();openRoomModal(${jsArg(matchedRoom.id)})">🚪 ${esc(roomName)}</button>`);
   }
-  actions.push(`<button class="btn-sm" style="flex:1;padding:9px;background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.4);color:#6ee7b7;" onclick="closeClassDetailModal();sendScheduleToBot('daily')">📅 ${isRu ? "В календарь (.ics)" : "Kalendarga (.ics)"}</button>`);
+  actions.push(`<button class="btn-sm" style="flex:1;padding:9px;background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.4);color:#6ee7b7;" onclick="closeClassDetailModal();sendScheduleToBot('daily')">📅 ${inLang("В календарь (.ics)", "Kalendarga (.ics)", "Add to calendar (.ics)")}</button>`);
   document.getElementById("cdActionsRow").innerHTML = actions.join("");
 
   // Render HEMIS Attendance (NB) status for this class & date
@@ -439,7 +438,6 @@ function openClassDetailModal(ev, slotObj, fallbackRoom = "") {
 }
 
 function renderClassAttendanceCard(classTitle, instructor, slotObj, attBox) {
-  const isRu = STATE.lang === "ru";
   let hp = null;
   try { hp = JSON.parse(localStorage.getItem("uwed_hemis_profile") || "null"); } catch (_) {}
   const att = hp && hp.attendance;
@@ -448,8 +446,8 @@ function renderClassAttendanceCard(classTitle, instructor, slotObj, attBox) {
     attBox.innerHTML = `
       <div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-color:rgba(148,163,184,0.28);">
         <div>
-          <div style="font-size:11px;font-weight:800;color:var(--text-muted);">📋 ${isRu ? "ПОСЕЩАЕМОСТЬ (HEMIS NB)" : "DAVOMAT (HEMIS NB)"}</div>
-          <div style="font-size:12px;color:var(--text-sec);margin-top:2px;">${isRu ? "Войдите в HEMIS, чтобы проверять NB по паре" : "NB holatini ko'rish uchun HEMIS ga kiring"}</div>
+          <div style="font-size:11px;font-weight:800;color:var(--text-muted);">📋 ${inLang("ПОСЕЩАЕМОСТЬ (HEMIS NB)", "DAVOMAT (HEMIS NB)", "ATTENDANCE (HEMIS NB)")}</div>
+          <div style="font-size:12px;color:var(--text-sec);margin-top:2px;">${inLang("Войдите в HEMIS, чтобы проверять NB по паре", "NB holatini kõriş uçun HEMIS ga kiring", "Sign in to HEMIS to check attendance for this class")}</div>
         </div>
         <button class="btn-sm" onclick="closeClassDetailModal();switchTab('gpa');toggleHemisImportBox()">🏛 HEMIS</button>
       </div>`;
@@ -476,24 +474,24 @@ function renderClassAttendanceCard(classTitle, instructor, slotObj, attBox) {
 
   const statusBadge = onDateRec
     ? onDateRec.excused
-      ? `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,0.18);color:#d97706;">🟡 ${esc(isRu ? `Уважит. NB (${onDateRec.hours}ч)` : `Sababli NB (${onDateRec.hours}s)`)}</span>`
-      : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(244,63,94,0.18);color:#e11d48;">❌ ${esc(isRu ? `Отмечен NB (${onDateRec.hours}ч)` : `NB qo'yilgan (${onDateRec.hours}s)`)}</span>`
-    : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(16,185,129,0.16);color:#059669;">✅ ${esc(isRu ? `На ${selDate.slice(5)} NB нет` : `${selDate.slice(5)} kuni NB yo'q`)}</span>`;
+      ? `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(245,158,11,0.18);color:#d97706;">🟡 ${esc(inLang(`Уважит. NB (${onDateRec.hours}ч)`, `Sababli NB (${onDateRec.hours}s)`, `Excused NB (${onDateRec.hours}h)`))}</span>`
+      : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(244,63,94,0.18);color:#e11d48;">❌ ${esc(inLang(`Отмечен NB (${onDateRec.hours}ч)`, `NB qõyilgan (${onDateRec.hours}s)`, `Marked NB (${onDateRec.hours}h)`))}</span>`
+    : `<span style="font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(16,185,129,0.16);color:#059669;">✅ ${esc(inLang(`На ${selDate.slice(5)} NB нет`, `${selDate.slice(5)} kuni NB yõq`, `No NB on ${selDate.slice(5)}`))}</span>`;
 
   const histDates = subjRecs
     .filter((r) => r.date)
     .slice(0, 4)
-    .map((r) => esc(`${r.date.slice(5)} (${r.hours}${isRu ? "ч" : "s"})`))
+    .map((r) => esc(`${r.date.slice(5)} (${r.hours}${inLang("ч", "s", "h")})`))
     .join(", ");
 
   attBox.innerHTML = `
     <div class="panel" style="margin:0;padding:10px 12px;border-color:${onDateRec ? "rgba(244,63,94,0.38)" : "rgba(16,185,129,0.32)"};">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span style="font-size:11px;font-weight:800;color:var(--text-muted);">📋 ${isRu ? "ПОСЕЩАЕМОСТЬ (HEMIS)" : "DAVOMAT (HEMIS)"}</span>
+        <span style="font-size:11px;font-weight:800;color:var(--text-muted);">📋 ${inLang("ПОСЕЩАЕМОСТЬ (HEMIS)", "DAVOMAT (HEMIS)", "ATTENDANCE (HEMIS)")}</span>
         ${statusBadge}
       </div>
       <div style="font-size:11.5px;color:var(--text-sec);margin-top:5px;">
-        ${isRu ? "По предмету" : "Fan bo'yicha"}: <b>${esc(subjNbHours)} ${isRu ? "ч. NB" : "soat NB"}</b> · ${isRu ? "Всего за семестр" : "Jami"}: <b>${esc(att.total_hours || 0)} ${isRu ? "ч." : "soat"}</b>
+        ${inLang("По предмету", "Fan bõyiça", "This subject")}: <b>${esc(subjNbHours)} ${inLang("ч. NB", "soat NB", "h NB")}</b> · ${inLang("Всего за семестр", "Jami", "Whole semester")}: <b>${esc(att.total_hours || 0)} ${inLang("ч.", "soat", "h")}</b>
         ${histDates ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">📅 NB: ${histDates}</div>` : ""}
       </div>
     </div>`;
@@ -514,9 +512,8 @@ function bindClassToMoodleCourse(normKey, courseId, classTitle) {
 
 async function sendAllClassFilesToBot(courseName) {
   if (!_classModalFilesCache.length) return;
-  const isRu = STATE.lang === "ru";
   const list = _classModalFilesCache.slice(0, 5);
-  showToast(isRu ? `📦 Отправляю ${list.length} файл(ов) в чат бота...` : `📦 ${list.length} ta fayl botga yuborilmoqda...`);
+  showToast(inLang(`📦 Отправляю ${list.length} файл(ов) в чат бота...`, `📦 ${list.length} ta fayl botga yuborilmoqda...`, `📦 Sending ${list.length} file(s) to the bot chat...`));
   for (const f of list) {
     await sendMoodleFileToBot(f.fileurl, f.filename, f.title, courseName);
   }
@@ -551,13 +548,12 @@ function renderClassMoodleMaterialsList() {
   const st = _classModalModsState;
   const matBox = document.getElementById("cdMoodleMaterialsBox");
   if (!st || !matBox) return;
-  const isRu = STATE.lang === "ru";
   const { sections, courseId, courseName, coursePickerHtml, selectedSecIdx, matchedAutomatically, studyType } = st;
   const safeCourse = String(courseName || "Moodle");
 
   const secSelectorHtml = sections.length > 1
     ? `<select onchange="selectClassMoodleSection(this.value)" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;font-size:11.5px;font-weight:700;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);">
-        <option value="">${isRu ? "📂 Выберите тему / неделю этой пары..." : "📂 Ushbu dars mavzusini tanlang..."}</option>
+        <option value="">${inLang("📂 Выберите тему / неделю этой пары...", "📂 Uşbu dars mavzusini tanlang...", "📂 Choose the topic / week of this class...")}</option>
         ${sections.map((s, idx) => `<option value="${idx}" ${idx === selectedSecIdx ? "selected" : ""}>📂 ${esc(s.name)} (${esc(s.mods.length)})</option>`).join("")}
       </select>`
     : "";
@@ -567,7 +563,7 @@ function renderClassMoodleMaterialsList() {
   _classModalFilesCache = [];
 
   if (!activeSec) {
-    bodyHtml = `<div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${isRu ? "Точная тема пары не указана в расписании — выберите нужную тему/неделю ниже или откройте весь курс:" : "Dars mavzusi jadvalda ko'rsatilmagan — kerakli mavzuni tanlang yoki to'liq kursni oching:"}</div>${secSelectorHtml}`;
+    bodyHtml = `<div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${inLang("Точная тема пары не указана в расписании — выберите нужную тему/неделю ниже или откройте весь курс:", "Dars mavzusi jadvalda kõrsatilmagan — kerakli mavzuni tanlang yoki tõliq kursni oçing:", "The timetable does not name the topic. Choose the topic or week below, or open the whole course:")}</div>${secSelectorHtml}`;
   } else {
     const stUp = String(studyType || "").toUpperCase();
     let modsToShow = activeSec.mods;
@@ -587,10 +583,10 @@ function renderClassMoodleMaterialsList() {
         const btns = firstFile
           ? `<div style="display:flex;gap:4px;flex-shrink:0;">` +
             `<a href="${safeHref(firstFile.fileurl)}" target="_blank" rel="noopener" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.36);color:#059669;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;text-decoration:none;">⬇️</a>` +
-            `<button onclick="sendMoodleFileToBot(${jsArg(String(firstFile.fileurl || ""))},${jsArg(String(firstFile.filename || "file"))},${jsArg(String(m.name || ""))},${jsArg(safeCourse)})" style="background:rgba(2,132,199,0.16);border:1px solid rgba(2,132,199,0.38);color:#0284c7;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${isRu ? "В бот" : "Botga"}</button>` +
+            `<button onclick="sendMoodleFileToBot(${jsArg(String(firstFile.fileurl || ""))},${jsArg(String(firstFile.filename || "file"))},${jsArg(String(m.name || ""))},${jsArg(safeCourse)})" style="background:rgba(2,132,199,0.16);border:1px solid rgba(2,132,199,0.38);color:#0284c7;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${inLang("В бот", "Botga", "To bot")}</button>` +
             `</div>`
           : m.url
-          ? `<a href="${safeHref(m.url)}" target="_blank" rel="noopener" style="font-size:10.5px;font-weight:700;color:#0284c7;text-decoration:none;flex-shrink:0;">Открыть ↗</a>`
+          ? `<a href="${safeHref(m.url)}" target="_blank" rel="noopener" style="font-size:10.5px;font-weight:700;color:#0284c7;text-decoration:none;flex-shrink:0;">${inLang("Открыть", "Oçiş", "Open")} ↗</a>`
           : "";
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border);"><span style="font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${catIcon} ${esc(m.name)}</span>${btns}</div>`;
       })
@@ -598,11 +594,11 @@ function renderClassMoodleMaterialsList() {
 
     const sendAllBtn =
       _classModalFilesCache.length >= 2
-        ? `<button onclick="sendAllClassFilesToBot(${jsArg(safeCourse)})" class="btn-sm" style="width:100%;margin-top:6px;padding:7px;background:rgba(2,132,199,0.14);border-color:rgba(2,132,199,0.35);color:#0284c7;font-weight:800;">📦 ${esc(isRu ? `Отправить файлы этой темы (${Math.min(5, _classModalFilesCache.length)}) в бот` : `Mavzu fayllarini (${Math.min(5, _classModalFilesCache.length)}) botga yuborish`)}</button>`
+        ? `<button onclick="sendAllClassFilesToBot(${jsArg(safeCourse)})" class="btn-sm" style="width:100%;margin-top:6px;padding:7px;background:rgba(2,132,199,0.14);border-color:rgba(2,132,199,0.35);color:#0284c7;font-weight:800;">📦 ${esc(inLang(`Отправить файлы этой темы (${Math.min(5, _classModalFilesCache.length)}) в бот`, `Mavzu fayllarini (${Math.min(5, _classModalFilesCache.length)}) botga yuboriş`, `Send this topic's files (${Math.min(5, _classModalFilesCache.length)}) to the bot`))}</button>`
         : "";
 
     bodyHtml =
-      `<div style="font-size:11px;font-weight:800;color:#059669;margin-top:4px;margin-bottom:4px;">📂 ${esc(activeSec.name)}${matchedAutomatically ? (isRu ? " · совпадение по теме" : " · mavzu bo'yicha") : ""}</div>` +
+      `<div style="font-size:11px;font-weight:800;color:#059669;margin-top:4px;margin-bottom:4px;">📂 ${esc(activeSec.name)}${matchedAutomatically ? (inLang(" · совпадение по теме", " · mavzu bõyiça", " · matched by topic")) : ""}</div>` +
       itemsHtml +
       sendAllBtn +
       secSelectorHtml;
@@ -611,8 +607,8 @@ function renderClassMoodleMaterialsList() {
   matBox.innerHTML = `
     <div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.32);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-        <span style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${isRu ? "Материалы этой пары" : "Ushbu dars materiallari"}</span>
-        <button onclick="openMatchedCourseInMoodle(${Number(courseId)})" style="background:none;border:none;color:#059669;font-size:11px;font-weight:800;cursor:pointer;">${isRu ? "Весь курс →" : "To'liq kurs →"}</button>
+        <span style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${inLang("Материалы этой пары", "Uşbu dars materiallari", "Materials for this class")}</span>
+        <button onclick="openMatchedCourseInMoodle(${Number(courseId)})" style="background:none;border:none;color:#059669;font-size:11px;font-weight:800;cursor:pointer;">${inLang("Весь курс →", "Tõliq kurs →", "Whole course →")}</button>
       </div>
       ${bodyHtml}
       ${coursePickerHtml}
@@ -620,7 +616,6 @@ function renderClassMoodleMaterialsList() {
 }
 
 async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = null, studyType = "", lessonTopic = "") {
-  const isRu = STATE.lang === "ru";
   const mdl = getVerifiedMoodleIdentity();
   const token = (mdl && mdl.token) || localStorage.getItem("uwed_moodle_token") || "";
   if (!token || !mdl || !Array.isArray(mdl.courses) || !mdl.courses.length) {
@@ -628,8 +623,8 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
     matBox.innerHTML = `
       <div class="panel" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-color:rgba(56,189,248,0.28);">
         <div>
-          <div style="font-size:11px;font-weight:800;color:#0284c7;">📚 ${isRu ? "МАТЕРИАЛЫ ПАРЫ (MOODLE)" : "DARS MATERIALLARI (MOODLE)"}</div>
-          <div style="font-size:12px;color:var(--text-sec);margin-top:2px;">${isRu ? "Войдите в Moodle, чтобы скачивать лекции этой пары" : "Ma'ruzalarni yuklash uchun Moodle ga kiring"}</div>
+          <div style="font-size:11px;font-weight:800;color:#0284c7;">📚 ${inLang("МАТЕРИАЛЫ ПАРЫ (MOODLE)", "DARS MATERIALLARI (MOODLE)", "CLASS MATERIALS (MOODLE)")}</div>
+          <div style="font-size:12px;color:var(--text-sec);margin-top:2px;">${inLang("Войдите в Moodle, чтобы скачивать лекции этой пары", "Ma'ruzalarni yuklaş uçun Moodle ga kiring", "Sign in to Moodle to download lectures for this class")}</div>
         </div>
         <button class="btn-sm" onclick="closeClassDetailModal();switchTab('moodle')">🎓 Moodle</button>
       </div>`;
@@ -672,7 +667,7 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
   const safeTitle = String(classTitle || "");
   const coursePickerHtml = `
     <select onchange="bindClassToMoodleCourse(${jsArg(safeNormKey)}, this.value, ${jsArg(safeTitle)})" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;font-size:11.5px;font-weight:600;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);">
-      <option value="">${esc(bestCourse ? (isRu ? `🔄 Курс: ${bestCourse.name}` : `🔄 Kurs: ${bestCourse.name}`) : (isRu ? "🔗 Выберите курс Moodle для этой пары..." : "🔗 Ushbu fan uchun Moodle kursini tanlang..."))}</option>
+      <option value="">${esc(bestCourse ? (inLang(`🔄 Курс: ${bestCourse.name}`, `🔄 Kurs: ${bestCourse.name}`, `🔄 Course: ${bestCourse.name}`)) : (inLang("🔗 Выберите курс Moodle для этой пары...", "🔗 Uşbu fan uçun Moodle kursini tanlang...", "🔗 Choose the Moodle course for this class...")))}</option>
       ${mdl.courses.map((c) => `<option value="${esc(c.id)}" ${bestCourse && Number(bestCourse.id) === Number(c.id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
     </select>`;
 
@@ -680,14 +675,14 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
   if (!bestCourse) {
     matBox.innerHTML = `
       <div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.32);">
-        <div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${isRu ? "Материалы пары (Moodle)" : "Dars materiallari (Moodle)"}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${isRu ? "Выберите курс 1 раз — мы запомним его для этой пары:" : "Kursni 1 marta tanlang — eslab qolamiz:"}</div>
+        <div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${inLang("Материалы пары (Moodle)", "Dars materiallari (Moodle)", "Class materials (Moodle)")}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${inLang("Выберите курс 1 раз — мы запомним его для этой пары:", "Kursni 1 marta tanlang — eslab qolamiz:", "Choose the course once and we will remember it:")}</div>
         ${coursePickerHtml}
       </div>`;
     return;
   }
 
-  matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.3);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${isRu ? "Материалы пары (Moodle)" : "Dars materiallari (Moodle)"}: ${esc(bestCourse.name)}</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">⏳ ${isRu ? "Загрузка файлов..." : "Yuklanmoqda..."}</div></div>`;
+  matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.3);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 ${inLang("Материалы пары (Moodle)", "Dars materiallari (Moodle)", "Class materials (Moodle)")}: ${esc(bestCourse.name)}</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">⏳ ${inLang("Загрузка файлов...", "Yuklanmoqda...", "Loading files...")}</div></div>`;
   try {
     const res = await api("/api/uwed?action=moodle_course_contents", { body: { token, courseid: bestCourse.id } });
     const sortedSecs = sortMoodleSections((res && res.sections) || []);
@@ -695,7 +690,7 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
     const cleanSecs = sortedSecs
       .map((sec) => ({
         id: sec.id,
-        name: sec.name || (isRu ? "Раздел" : "Bo'lim"),
+        name: sec.name || (inLang("Раздел", "Bõlim", "Section")),
         mods: [...(sec.modules || [])]
           .filter((m) => (m.files && m.files.length) || m.url)
           .map((m) => ({ ...m, secName: sec.name, cat: classifyMoodleModule(m, sec.name) }))
@@ -704,7 +699,7 @@ async function loadClassMoodleMaterials(classTitle, matBox, forcedCourseId = nul
       .filter((s) => s.mods.length > 0);
 
     if (!cleanSecs.length) {
-      matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.25);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 Moodle: ${esc(bestCourse.name)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${isRu ? "Файлы в этом курсе пока не добавлены." : "Ushbu kursda fayllar hali qo'shilmagan."}</div>${coursePickerHtml}</div>`;
+      matBox.innerHTML = `<div class="panel" style="margin:0;padding:10px 12px;border-color:rgba(56,189,248,0.25);"><div style="font-size:11.5px;font-weight:800;color:#0284c7;">📚 Moodle: ${esc(bestCourse.name)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${inLang("Файлы в этом курсе пока не добавлены.", "Uşbu kursda fayllar hali qõşilmagan.", "This course has no files yet.")}</div>${coursePickerHtml}</div>`;
       return;
     }
 
@@ -795,7 +790,7 @@ function kindBadges(ev) {
   const k = classKind(ev);
   let h = "";
   if (k.label) h += `<span class="kbadge kbadge-${esc(k.cls)}">${esc(k.icon)} ${esc(k.label)}</span>`;
-  if (k.online) h += `<span class="kbadge kbadge-online">🌐 ${STATE.lang === "ru" ? "онлайн" : "online"}</span>`;
+  if (k.online) h += `<span class="kbadge kbadge-online">🌐 ${inLang("онлайн", "online", "online")}</span>`;
   return h;
 }
 

@@ -89,9 +89,9 @@ function renderModalContent() {
         <div style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-radius:9px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); margin-bottom:6px;">
             <span style="font-size:12.5px; font-weight:800; color:#38bdf8;">📅 ${esc(dayTitle)}</span>
-            <span style="font-size:11px; font-weight:700; color:var(--text-sec);">${esc(dayCards.length ? `${dayCards.length} ${isRu ? "пар" : "dars"}` : (isRu ? "Свободно" : "Bõş"))}</span>
+            <span style="font-size:11px; font-weight:700; color:var(--text-sec);">${esc(dayCards.length ? `${dayCards.length} ${inLang("пар", "dars", "classes")}` : (inLang("Свободно", "Bõş", "Free")))}</span>
           </div>
-          ${dayCards.length ? dayCards.join("") : `<div style="font-size:11.5px; color:var(--text-muted); padding:4px 10px;">🟢 ${isRu ? "Пар нет" : "Darslar yõq"}</div>`}
+          ${dayCards.length ? dayCards.join("") : `<div style="font-size:11.5px; color:var(--text-muted); padding:4px 10px;">🟢 ${inLang("Пар нет", "Darslar yõq", "No classes")}</div>`}
         </div>`);
     }
 

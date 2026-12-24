@@ -93,3 +93,12 @@ test("external text is escaped before it becomes HTML", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test("page labels carry all three languages", () => {
+  const bare = [...html.matchAll(/<\w+([^<>]*)>([^<>]*[А-Яа-яЁё]{2}[^<>]*)</g)]
+    .filter((m) => !/data-uz=/.test(m[1]) && !/id="/.test(m[1])).map((m) => m[2].trim()).filter(Boolean);
+  assert.deepEqual(bare, []);
+  for (const [f, src] of Object.entries(code)) {
+    assert.ok(!/(isRu|lang === "ru"\)?) \? ("[^"]*"|`[^`$]*`) : "/.test(src), `${f}: a phrase without English, use inLang()`);
+  }
+});

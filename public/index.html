@@ -23,12 +23,12 @@
   <!-- ADMIN MAINTENANCE MODE BANNER -->
   <div id="adminMaintBanner" style="display:none; background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; padding: 8px 14px; font-size: 11.5px; font-weight: 800; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 99999; box-shadow: 0 4px 14px rgba(244,63,94,0.35); flex-wrap: wrap; gap: 6px;">
     <div style="display:flex; align-items:center; gap:6px;">
-      <span>🛠 ТЕХ. РАБОТЫ ВКЛЮЧЕНЫ</span>
-      <span style="font-size:10.5px; opacity:0.9; font-weight:600;">(Видно только вам)</span>
+      <span data-uz="🛠 TEXNIK IŞLAR YOQILGAN" data-en="🛠 MAINTENANCE MODE IS ON">🛠 ТЕХ. РАБОТЫ ВКЛЮЧЕНЫ</span>
+      <span style="font-size:10.5px; opacity:0.9; font-weight:600;" data-uz="(Faqat sizga kõrinadi)" data-en="(Only you see this)">(Видно только вам)</span>
     </div>
     <div style="display:flex; gap:6px; align-items:center;">
-      <button onclick="requestCampusSyncFromMiniApp()" style="background:rgba(255,255,255,0.22); color:#fff; border:1px solid rgba(255,255,255,0.4); border-radius:6px; padding:3px 9px; font-weight:800; font-size:11px; cursor:pointer;">⚡ Синхронизировать</button>
-      <button onclick="quickToggleMaintFromMiniApp()" style="background:#fff; color:#e11d48; border:none; border-radius:6px; padding:3px 10px; font-weight:800; font-size:11px; cursor:pointer;">Открыть для всех</button>
+      <button onclick="requestCampusSyncFromMiniApp()" style="background:rgba(255,255,255,0.22); color:#fff; border:1px solid rgba(255,255,255,0.4); border-radius:6px; padding:3px 9px; font-weight:800; font-size:11px; cursor:pointer;" data-uz="⚡ Yangilaş" data-en="⚡ Sync now">⚡ Синхронизировать</button>
+      <button onclick="quickToggleMaintFromMiniApp()" style="background:#fff; color:#e11d48; border:none; border-radius:6px; padding:3px 10px; font-weight:800; font-size:11px; cursor:pointer;" data-uz="Hammaga oçiş" data-en="Open for everyone">Открыть для всех</button>
     </div>
   </div>
   <!-- TOP HEADER -->
@@ -113,7 +113,7 @@
             <div style="font-size:11px; color:var(--text-sec); margin-top:2px;" id="homeShortcutSub">Открывайте расписание, Moodle и HEMIS в 1 тап, как обычное приложение.</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <button class="btn-sm" style="background:#38bdf8; color:#0f172a; border:none; font-weight:800; padding:6px 10px;" onclick="triggerAddToHomeScreen()" id="homeShortcutBtn">Установить</button>
+            <button class="btn-sm" style="background:#38bdf8; color:#0f172a; border:none; font-weight:800; padding:6px 10px;" onclick="triggerAddToHomeScreen()" id="homeShortcutBtn" data-uz="Õrnatiş" data-en="Add">Установить</button>
             <button onclick="dismissHomeShortcutBanner()" style="background:none; border:none; color:var(--text-muted); font-size:16px; cursor:pointer; padding:2px 4px;">✕</button>
           </div>
         </div>
@@ -131,7 +131,7 @@
       <!-- Unified Academic Hub (Moodle + HEMIS GPA + Next Class in one glance) -->
       <div class="acad-hub-card" id="homeAcadHubCard">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:12px; font-weight:800; color:var(--text);" id="homeAcadHubTitle">🎓 Moodle · HEMIS · Расписание</span>
+          <span style="font-size:12px; font-weight:800; color:var(--text);" id="homeAcadHubTitle" data-uz="🎓 Moodle · HEMIS · Jadval" data-en="🎓 Moodle · HEMIS · Timetable">🎓 Moodle · HEMIS · Расписание</span>
           <span style="font-size:10.5px; font-weight:700; color:#34d399;" id="homeAcadSyncBadge"></span>
         </div>
         <div class="acad-hub-row">
@@ -246,7 +246,7 @@
         <div class="bento-item" onclick="switchTab('exams')">
           <div class="bento-top">
             <div class="bento-icon">📝</div>
-            <span class="bento-tag" style="background:rgba(239,68,68,0.18); color:#fca5a5; border-color:rgba(239,68,68,0.35);">СЕССИЯ</span>
+            <span class="bento-tag" style="background:rgba(239,68,68,0.18); color:#fca5a5; border-color:rgba(239,68,68,0.35);" data-uz="SESSIYA" data-en="EXAMS">СЕССИЯ</span>
           </div>
           <div>
             <div class="bento-title" id="bentoExamsTitle">Сессия</div>
@@ -344,10 +344,10 @@
           <div class="chips-scroll" id="roomQuickPresetChips">
             <div class="pill pill-sm active" id="fltFreeOnly" onclick="setRoomMode('free')">🟢 Faqat bõşlari</div>
             <div class="pill pill-sm" id="fltAllRooms" onclick="setRoomMode('all')">📋 Barça xonalar</div>
-            <div class="pill pill-sm" id="fltAllDayFree" onclick="toggleRoomTypeFilter('ALL_DAY')">🔥 Весь день</div>
-            <div class="pill pill-sm" id="fltTypeComp" onclick="toggleRoomTypeFilter('COMPUTER')">💻 ПК</div>
-            <div class="pill pill-sm" id="fltTypeLang" onclick="toggleRoomTypeFilter('LANGUAGE_LAB')">🎧 Лингафон</div>
-            <div class="pill pill-sm" id="fltTypeLect" onclick="toggleRoomTypeFilter('LECTURE')">🎓 Лекция</div>
+            <div class="pill pill-sm" id="fltAllDayFree" onclick="toggleRoomTypeFilter('ALL_DAY')" data-uz="🔥 Kun bõyi" data-en="🔥 All day">🔥 Весь день</div>
+            <div class="pill pill-sm" id="fltTypeComp" onclick="toggleRoomTypeFilter('COMPUTER')" data-uz="💻 Kompyuter" data-en="💻 Computers">💻 ПК</div>
+            <div class="pill pill-sm" id="fltTypeLang" onclick="toggleRoomTypeFilter('LANGUAGE_LAB')" data-uz="🎧 Lingafon" data-en="🎧 Language lab">🎧 Лингафон</div>
+            <div class="pill pill-sm" id="fltTypeLect" onclick="toggleRoomTypeFilter('LECTURE')" data-uz="🎓 Ma’ruza" data-en="🎓 Lecture">🎓 Лекция</div>
           </div>
         </div>
       </div>
@@ -410,8 +410,8 @@
       <div class="sub-bar">
         <button class="back-pill" onclick="switchTab('home')" id="backFromOverlap">← Asosiy</button>
         <div style="display:flex; gap:6px;">
-          <button class="btn-sm" onclick="fillOverlapMe()" id="btnOvUseMe">👤 Я из профиля</button>
-          <button class="btn-sm" onclick="clearOverlapPeople()" id="btnOvClear">✕ Очистить</button>
+          <button class="btn-sm" onclick="fillOverlapMe()" id="btnOvUseMe" data-uz="👤 Men (profildan)" data-en="👤 Me (from profile)">👤 Я из профиля</button>
+          <button class="btn-sm" onclick="clearOverlapPeople()" id="btnOvClear" data-uz="✕ Tozalaş" data-en="✕ Clear">✕ Очистить</button>
         </div>
       </div>
       <div class="panel">
@@ -426,7 +426,7 @@
         <!-- Add Participant Search (+1) -->
         <div class="panel-row" style="margin-bottom:8px;">
           <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" class="search-input" style="padding-left:14px; flex:1;" id="ovAddSearch" placeholder="➕ Добавить студента, группу (10a) или профессора..." oninput="onOverlapMultiSearch()" />
+            <input type="text" class="search-input" style="padding-left:14px; flex:1;" id="ovAddSearch" placeholder="➕ Добавить студента, группу (10a) или профессора..." data-uz="➕ Talaba, guruh (10a) yoki õqituvçi qõşing…" data-en="➕ Add a student, group (10a) or teacher…" oninput="onOverlapMultiSearch()" />
             <button class="btn-sm" style="padding:9px 11px; background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.4); color:#6ee7b7; white-space:nowrap;" onclick="document.getElementById('ovAddSearch').focus()">+1</button>
           </div>
           <div id="ovMultiResults" class="list-stack" style="margin-top:6px;"></div>
@@ -434,17 +434,17 @@
 
         <!-- Day / Whole Week Mode + Weekday Chips -->
         <div style="display:flex; gap:6px; margin-bottom:8px;">
-          <div class="pill pill-sm active" id="ovScopeDay" onclick="setOverlapScope('day')">📅 День</div>
-          <div class="pill pill-sm" id="ovScopeWeek" onclick="setOverlapScope('week')">🗓 Вся неделя (Пн–Сб)</div>
+          <div class="pill pill-sm active" id="ovScopeDay" onclick="setOverlapScope('day')" data-uz="📅 Kun" data-en="📅 Day">📅 День</div>
+          <div class="pill pill-sm" id="ovScopeWeek" onclick="setOverlapScope('week')" data-uz="🗓 Butun hafta (Du–Şa)" data-en="🗓 Whole week (Mon–Sat)">🗓 Вся неделя (Пн–Сб)</div>
         </div>
         <div class="panel-row" id="ovDayChipsWrap">
           <div class="chips-scroll" id="ovDayChips"></div>
         </div>
 
         <div class="chips-scroll" style="margin-top:8px;" id="ovFilterChips">
-          <div class="pill pill-sm active" id="ovFltFree" onclick="setOverlapFilter('free')">🟢 Все свободны</div>
-          <div class="pill pill-sm" id="ovFltAll" onclick="setOverlapFilter('all')">📋 Все пары</div>
-          <div class="pill pill-sm" id="ovFltShared" onclick="setOverlapFilter('shared')">🤝 Общие пары</div>
+          <div class="pill pill-sm active" id="ovFltFree" onclick="setOverlapFilter('free')" data-uz="🟢 Hamma bõş" data-en="🟢 Everyone is free">🟢 Все свободны</div>
+          <div class="pill pill-sm" id="ovFltAll" onclick="setOverlapFilter('all')" data-uz="📋 Barça darslar" data-en="📋 All classes">📋 Все пары</div>
+          <div class="pill pill-sm" id="ovFltShared" onclick="setOverlapFilter('shared')" data-uz="🤝 Umumiy darslar" data-en="🤝 Shared classes">🤝 Общие пары</div>
         </div>
       </div>
 
@@ -528,20 +528,20 @@
       </div>
       <div class="panel">
         <div class="row-head">
-          <span class="row-label" id="lblExamsTitle">📝 Сессия</span>
+          <span class="row-label" id="lblExamsTitle" data-uz="📝 Sessiya" data-en="📝 Exams">📝 Сессия</span>
           <span id="examsCountLbl" style="font-size:11px; color:#fca5a5; font-weight:800;"></span>
         </div>
-        <input type="text" class="search-input" id="examsSearch" style="padding-left:14px; margin-bottom:8px;" placeholder="Поиск: группа, предмет, преподаватель, кабинет" oninput="renderExamsList()" />
+        <input type="text" class="search-input" id="examsSearch" style="padding-left:14px; margin-bottom:8px;" placeholder="Поиск: группа, предмет, преподаватель, кабинет" data-uz="Qidiruv: guruh, fan, õqituvçi, xona" data-en="Search: group, subject, teacher, room" oninput="renderExamsList()" />
         <div class="chips-scroll" id="examsTypeChips" style="margin-bottom:6px;">
-          <div class="pill pill-sm active" data-extype="ALL" onclick="setExamType('ALL')" id="exTypeAll">Все</div>
-          <div class="pill pill-sm" data-extype="MIDTERM" onclick="setExamType('MIDTERM')" id="exTypeExam">📝 Экзамены</div>
-          <div class="pill pill-sm" data-extype="CONSULTATION" onclick="setExamType('CONSULTATION')" id="exTypeConsult">💬 Консультации</div>
-          <div class="pill pill-sm" data-extype="EVENTS" onclick="setExamType('EVENTS')" id="exTypeEvent">🔔 События</div>
-          <div class="pill pill-sm" data-extype="CLUB" onclick="setExamType('CLUB')" id="exTypeClub">⭐ Клубы</div>
+          <div class="pill pill-sm active" data-extype="ALL" onclick="setExamType('ALL')" id="exTypeAll" data-uz="Barçasi" data-en="All">Все</div>
+          <div class="pill pill-sm" data-extype="MIDTERM" onclick="setExamType('MIDTERM')" id="exTypeExam" data-uz="📝 Imtihonlar" data-en="📝 Exams">📝 Экзамены</div>
+          <div class="pill pill-sm" data-extype="CONSULTATION" onclick="setExamType('CONSULTATION')" id="exTypeConsult" data-uz="💬 Konsultatsiyalar" data-en="💬 Consultations">💬 Консультации</div>
+          <div class="pill pill-sm" data-extype="EVENTS" onclick="setExamType('EVENTS')" id="exTypeEvent" data-uz="🔔 Tadbirlar" data-en="🔔 Events">🔔 События</div>
+          <div class="pill pill-sm" data-extype="CLUB" onclick="setExamType('CLUB')" id="exTypeClub" data-uz="⭐ Klublar" data-en="⭐ Clubs">⭐ Клубы</div>
         </div>
         <div class="chips-scroll" id="examsDayChips" style="margin-bottom:6px;"></div>
         <div class="chips-scroll" id="examsBldChips">
-          <div class="pill pill-sm active" data-exbld="ALL" onclick="setExamBld('ALL')">🏛 Все</div>
+          <div class="pill pill-sm active" data-exbld="ALL" onclick="setExamBld('ALL')" data-uz="🏛 Barçasi" data-en="🏛 All">🏛 Все</div>
           <div class="pill pill-sm" data-exbld="A" onclick="setExamBld('A')">A</div>
           <div class="pill pill-sm" data-exbld="B" onclick="setExamBld('B')">B</div>
           <div class="pill pill-sm" data-exbld="D" onclick="setExamBld('D')">D</div>
@@ -690,34 +690,34 @@
           <div class="pill pill-sm active" id="mdlTabDeadlines" onclick="switchMoodleSubTab('deadlines')">⏰ Dedlaynlar</div>
           <div class="pill pill-sm" id="mdlTabGrades" onclick="switchMoodleSubTab('grades')">📊 Baholar</div>
           <div class="pill pill-sm" id="mdlTabCourses" onclick="switchMoodleSubTab('courses')">📚 Kurslar</div>
-          <div class="pill pill-sm" id="mdlTabNotify" onclick="switchMoodleSubTab('notify')">🔔 Уведомления</div>
+          <div class="pill pill-sm" id="mdlTabNotify" onclick="switchMoodleSubTab('notify')" data-uz="🔔 Bildirişnomalar" data-en="🔔 Notifications">🔔 Уведомления</div>
         </div>
 
         <div id="mdlPaneDeadlines" class="list-stack"></div>
         <div id="mdlPaneGrades" class="list-stack" style="display:none;"></div>
         <div id="mdlPaneCourses" class="list-stack" style="display:none;"></div>
         <div id="mdlPaneNotify" class="panel" style="display:none;">
-          <div style="font-size:13.5px; font-weight:800; margin-bottom:4px;" id="mdlNotifyTitle">🔔 Уведомления в Telegram боте</div>
-          <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;" id="mdlNotifySub">Синхронизировано с @uwedhelpdesk_bot. Вы получите уведомления о парах, дедлайнах и новых оценках.</div>
+          <div style="font-size:13.5px; font-weight:800; margin-bottom:4px;" id="mdlNotifyTitle" data-uz="🔔 Telegram botdagi bildirişnomalar" data-en="🔔 Telegram bot notifications">🔔 Уведомления в Telegram боте</div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;" id="mdlNotifySub" data-uz="@uwedhelpdesk_bot darslar, dedlaynlar va yangi baholar haqida xabar beradi." data-en="@uwedhelpdesk_bot will tell you about classes, deadlines and new grades.">Синхронизировано с @uwedhelpdesk_bot. Вы получите уведомления о парах, дедлайнах и новых оценках.</div>
           <label class="notify-toggle-row">
-            <span>📅 Напоминания о парах (за 20 мин)</span>
+            <span data-uz="📅 Dars eslatmalari" data-en="📅 Class reminders">📅 Напоминания о парах</span>
             <input type="checkbox" class="notify-switch" id="chkNotifyClasses" checked onchange="saveMoodleNotifyPrefs()" />
           </label>
           <label class="notify-toggle-row">
-            <span>⏳ Дедлайны Moodle (за 24ч и 3ч)</span>
+            <span data-uz="⏳ Moodle dedlaynlari (24 va 3 soat oldin)" data-en="⏳ Moodle deadlines (24 h and 3 h before)">⏳ Дедлайны Moodle (за 24ч и 3ч)</span>
             <input type="checkbox" class="notify-switch" id="chkNotifyDeadlines" checked onchange="saveMoodleNotifyPrefs()" />
           </label>
           <label class="notify-toggle-row">
-            <span>🎓 Новые оценки в Moodle</span>
+            <span data-uz="🎓 Moodledagi yangi baholar" data-en="🎓 New grades in Moodle">🎓 Новые оценки в Moodle</span>
             <input type="checkbox" class="notify-switch" id="chkNotifyGrades" checked onchange="saveMoodleNotifyPrefs()" />
           </label>
           <label class="notify-toggle-row">
-            <span>🌅 Утренняя сводка дня</span>
+            <span data-uz="🌅 Kunlik xulosa" data-en="🌅 Daily summary">🌅 Сводка дня</span>
             <input type="checkbox" class="notify-switch" id="chkNotifyMorning" checked onchange="saveMoodleNotifyPrefs()" />
           </label>
           <div style="padding:10px 12px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border); margin-bottom:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px;">
-              <span style="font-size:12px; font-weight:700;">⏰ Время сводки (Ташкент):</span>
+              <span style="font-size:12px; font-weight:700;" data-uz="⏰ Xulosa vaqti (Toşkent):" data-en="⏰ Summary time (Tashkent):">⏰ Время сводки (Ташкент):</span>
               <input type="time" id="inpDigestTime" value="07:45" onchange="onCustomDigestTimeChange(this.value)" style="background:var(--bg-card-solid); color:var(--text); border:1px solid var(--border-glow); border-radius:8px; padding:4px 8px; font-weight:800; font-size:13px;" />
             </div>
             <div class="chips-scroll" id="digestTimeQuickChips">
@@ -730,13 +730,13 @@
             </div>
           </div>
           <div style="padding:10px 12px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border); margin-bottom:6px;">
-            <div style="font-size:12px; font-weight:700; margin-bottom:7px;">🔔 Напоминать о паре за:</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:7px;" data-uz="🔔 Dars haqida eslatiş:" data-en="🔔 Remind me before class:">🔔 Напоминать о паре за:</div>
             <div class="chips-scroll" id="leadTimeQuickChips">
-              <div class="pill pill-sm" data-lead="10" onclick="setLeadTimePreset(10)">10 мин</div>
-              <div class="pill pill-sm" data-lead="15" onclick="setLeadTimePreset(15)">15 мин</div>
-              <div class="pill pill-sm active" data-lead="20" onclick="setLeadTimePreset(20)">20 мин</div>
-              <div class="pill pill-sm" data-lead="30" onclick="setLeadTimePreset(30)">30 мин</div>
-              <div class="pill pill-sm" data-lead="45" onclick="setLeadTimePreset(45)">45 мин</div>
+              <div class="pill pill-sm" data-lead="10" onclick="setLeadTimePreset(10)" data-uz="10 daq." data-en="10 min">10 мин</div>
+              <div class="pill pill-sm" data-lead="15" onclick="setLeadTimePreset(15)" data-uz="15 daq." data-en="15 min">15 мин</div>
+              <div class="pill pill-sm active" data-lead="20" onclick="setLeadTimePreset(20)" data-uz="20 daq." data-en="20 min">20 мин</div>
+              <div class="pill pill-sm" data-lead="30" onclick="setLeadTimePreset(30)" data-uz="30 daq." data-en="30 min">30 мин</div>
+              <div class="pill pill-sm" data-lead="45" onclick="setLeadTimePreset(45)" data-uz="45 daq." data-en="45 min">45 мин</div>
             </div>
           </div>
           <div id="mdlNotifySyncStatus" style="font-size:11.5px; color:#34d399; margin-top:8px;"></div>
@@ -760,7 +760,7 @@
         <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;" id="hemisBannerSub">
           🔒 Telefoningiz student.uwed.uz ga bevosita ulanadi — parol saqlanmaydi. Rasmiy fanlar, kreditlar va GPA avtomatik yuklanadi!
         </div>
-        <input type="text" class="search-input" id="hemisLoginInp" style="padding-left:14px; margin-bottom:8px;" placeholder="student.uwed.uz Login (Talaba ID)" />
+        <input type="text" class="search-input" id="hemisLoginInp" style="padding-left:14px; margin-bottom:8px;" placeholder="Логин student.uwed.uz (ID студента)" data-uz="student.uwed.uz logini (talaba ID)" data-en="student.uwed.uz login (student ID)" />
         <input type="password" class="search-input" id="hemisPassInp" style="padding-left:14px; margin-bottom:10px;" placeholder="Parol" />
         <button class="submit-btn" id="hemisFetchBtn" onclick="importFromHemis()">⚡ Baholar va GPA’ni yuklash</button>
         <div id="hemisStatusMsg" style="margin-top:8px; font-size:12px; color:#38bdf8; text-align:center;"></div>
@@ -775,7 +775,7 @@
           </div>
           <div style="display:flex; gap:6px; flex-shrink:0;">
             <button class="btn-sm" id="btnHemisRefresh" onclick="refreshHemisSession()" style="background:rgba(2,132,199,0.16); border-color:rgba(2,132,199,0.38); color:#0284c7; font-weight:800;">🔄</button>
-            <button class="btn-sm" onclick="logoutHemis()" style="color:#e11d48; border-color:rgba(225,29,72,0.32);">Выйти</button>
+            <button class="btn-sm" onclick="logoutHemis()" style="color:#e11d48; border-color:rgba(225,29,72,0.32);" data-uz="Çiqiş" data-en="Sign out">Выйти</button>
           </div>
         </div>
         <div id="hemisRefreshStatus" style="font-size:11px; color:var(--text-muted); margin-top:6px;"></div>
@@ -783,10 +783,10 @@
 
       <!-- HEMIS 4-Section Sub-Navigation -->
       <div class="chips-scroll" id="hemisSubNav" style="margin-bottom:10px;">
-        <button class="pill pill-sm active" id="hemisTabGpa" onclick="switchHemisSubTab('gpa')">📊 GPA и оценки</button>
-        <button class="pill pill-sm" id="hemisTabNb" onclick="switchHemisSubTab('nb')">📉 Посещаемость (NB)</button>
-        <button class="pill pill-sm" id="hemisTabExams" onclick="switchHemisSubTab('exams')">📝 Экзамены</button>
-        <button class="pill pill-sm" id="hemisTabDocs" onclick="switchHemisSubTab('docs')">💳 Контракт и Документы</button>
+        <button class="pill pill-sm active" id="hemisTabGpa" onclick="switchHemisSubTab('gpa')" data-uz="📊 GPA va baholar" data-en="📊 GPA and grades">📊 GPA и оценки</button>
+        <button class="pill pill-sm" id="hemisTabNb" onclick="switchHemisSubTab('nb')" data-uz="📉 Davomat (NB)" data-en="📉 Attendance (NB)">📉 Посещаемость (NB)</button>
+        <button class="pill pill-sm" id="hemisTabExams" onclick="switchHemisSubTab('exams')" data-uz="📝 Imtihonlar" data-en="📝 Exams">📝 Экзамены</button>
+        <button class="pill pill-sm" id="hemisTabDocs" onclick="switchHemisSubTab('docs')" data-uz="💳 Kontrakt va hujjatlar" data-en="💳 Contract and documents">💳 Контракт и Документы</button>
       </div>
 
       <!-- SUB-PANE 1: GPA & SUBJECTS -->
@@ -878,12 +878,12 @@
       <div class="panel" id="lfPostFormPanel" style="display:none; border-color:rgba(245,158,11,0.45);">
         <div style="font-size:14.5px; font-weight:800; margin-bottom:8px;" id="lfNewPostTitle">📦 Yangi e’lon (Lost&Found yoki Kitob/Buyum almashish)</div>
         <select class="search-input" id="lfKindInput" style="padding-left:12px; margin-bottom:8px;">
-          <option value="lost" id="lfOptLost">🔍 Yo'qotdim (Потерял)</option>
-          <option value="found" id="lfOptFound">🎉 Topib oldim (Нашёл)</option>
-          <option value="exchange" id="lfOptEx">📚 Kitob / Buyum almashish yoki tekin berish (Обмен / Даром)</option>
+          <option value="lost" id="lfOptLost">🔍 Я потерял(а)</option>
+          <option value="found" id="lfOptFound">🎉 Я нашёл(нашла)</option>
+          <option value="exchange" id="lfOptEx">📚 Обмен или отдам даром</option>
         </select>
-        <input type="text" class="search-input" id="lfTitleInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Narsa yoki kitob nomi (masalan: AirPods Pro / Xalqaro huquq darsligi)" />
-        <input type="text" class="search-input" id="lfPlaceInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Qayerda? (masalan: B-bino, 2-qavat)" />
+        <input type="text" class="search-input" id="lfTitleInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Что это (например, AirPods Pro)" data-uz="Narsa yoki kitob nomi (masalan, AirPods Pro)" data-en="What is it (for example, AirPods Pro)" />
+        <input type="text" class="search-input" id="lfPlaceInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Где? (например, блок B, 2-й этаж)" data-uz="Qayerda? (masalan, B blok, 2-qavat)" data-en="Where? (for example, block B, floor 2)" />
         <input type="text" class="search-input" id="lfContactInput" style="padding-left:14px; margin-bottom:8px;" placeholder="Telegram @username (masalan: @username)" />
         <textarea class="fb-textarea" id="lfDescInput" style="min-height:60px; margin-top:0;" placeholder="Batafsil tavsif..."></textarea>
         <button class="submit-btn" id="lfNewPostSubmit" onclick="submitLfPost()">📢 E’lonni chiqarish</button>
@@ -902,7 +902,7 @@
     <section id="tab-profile" style="display: none;">
       <div class="sub-bar">
         <button class="back-pill" onclick="switchTab('home')" id="backFromProfile">← Asosiy</button>
-        <button class="row-link" onclick="openPinnedWeekFromProfile()">🗓 Моя неделя</button>
+        <button class="row-link" onclick="openPinnedWeekFromProfile()" data-uz="🗓 Mening haftam" data-en="🗓 My week">🗓 Моя неделя</button>
       </div>
 
       <!-- Digital Student ID Card -->
@@ -910,18 +910,18 @@
         <div style="display:flex; align-items:center; gap:13px; margin-bottom:10px;">
           <div class="profile-avatar" id="profAvatar">UW</div>
           <div style="min-width:0; flex:1;">
-            <div style="font-size:17px; font-weight:800; color:var(--text); line-height:1.2;" id="profFullName">Talaba</div>
+            <div style="font-size:17px; font-weight:800; color:var(--text); line-height:1.2;" id="profFullName">—</div>
             <div style="font-size:12px; color:#38bdf8; font-weight:700; margin-top:2px;" id="profUsername">@username</div>
             <div style="font-size:11px; color:var(--text-muted); margin-top:2px;" id="profAcademicMeta">TG-ID: —</div>
           </div>
-          <span class="bento-tag" id="profRoleBadge" style="align-self:flex-start;">TALABA</span>
+          <span class="bento-tag" id="profRoleBadge" style="align-self:flex-start;">—</span>
         </div>
 
         <!-- Unified 3-System Sync Status Pills (Moodle · HEMIS · Telegram Bot) -->
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
           <span id="profPillMoodle" onclick="switchTab('moodle')" style="cursor:pointer; font-size:11px; font-weight:800; padding:4px 9px; border-radius:99px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); color:#fbbf24;">🎓 Moodle: —</span>
           <span id="profPillHemis" onclick="switchTab('gpa'); toggleHemisImportBox();" style="cursor:pointer; font-size:11px; font-weight:800; padding:4px 9px; border-radius:99px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#38bdf8;">🏛 HEMIS: —</span>
-          <span id="profPillBot" onclick="switchProfileSubTab('notify')" style="cursor:pointer; font-size:11px; font-weight:800; padding:4px 9px; border-radius:99px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.32); color:#34d399;">🤖 Бот: —</span>
+          <span id="profPillBot" onclick="switchProfileSubTab('notify')" style="cursor:pointer; font-size:11px; font-weight:800; padding:4px 9px; border-radius:99px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.32); color:#34d399;">🤖 —</span>
         </div>
 
         <!-- 4 Compact Academic KPI Tiles -->
@@ -929,7 +929,7 @@
           <div style="background:var(--bg-elevated); border:1px solid var(--border); border-radius:12px; padding:10px; cursor:pointer;" onclick="openPinnedProfileFromAnywhere()">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;" id="profLblPinned">Моё расписание</div>
-              <span style="font-size:10px; color:#fb7185; font-weight:700; padding:1px 5px; border-radius:6px; background:rgba(244,63,94,0.14); display:none;" id="profUnpinBtn" onclick="event.stopPropagation(); removePinnedProfile();">Сброс</span>
+              <span style="font-size:10px; color:#fb7185; font-weight:700; padding:1px 5px; border-radius:6px; background:rgba(244,63,94,0.14); display:none;" id="profUnpinBtn" onclick="event.stopPropagation(); removePinnedProfile();" data-uz="Bekor qiliş" data-en="Unpin">Открепить</span>
             </div>
             <div style="font-size:13px; font-weight:800; color:#10b981; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="profPinnedVal">—</div>
           </div>
@@ -938,21 +938,21 @@
             <div style="font-size:13px; font-weight:800; color:#0ea5e9; margin-top:3px;" id="profGpaVal">0.00 / 5.0</div>
           </div>
           <div style="background:var(--bg-elevated); border:1px solid var(--border); border-radius:12px; padding:10px; cursor:pointer;" onclick="switchTab('moodle')">
-            <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;" id="profLblMoodleDl">Moodle · Дедлайны</div>
-            <div style="font-size:13px; font-weight:800; color:#f59e0b; margin-top:3px;" id="profMoodleDlVal">Не подключён</div>
+            <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;" id="profLblMoodleDl" data-uz="Moodle · Dedlaynlar" data-en="Moodle · Deadlines">Moodle · Дедлайны</div>
+            <div style="font-size:13px; font-weight:800; color:#f59e0b; margin-top:3px;" id="profMoodleDlVal">—</div>
           </div>
           <div style="background:var(--bg-elevated); border:1px solid var(--border); border-radius:12px; padding:10px; cursor:pointer;" onclick="switchTab('gpa')">
-            <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;" id="profLblAtt">Посещаемость (NB)</div>
-            <div style="font-size:13px; font-weight:800; color:#a78bfa; margin-top:3px;" id="profAttVal">Войти в HEMIS →</div>
+            <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;" id="profLblAtt" data-uz="Davomat (NB)" data-en="Attendance (NB)">Посещаемость (NB)</div>
+            <div style="font-size:13px; font-weight:800; color:#a78bfa; margin-top:3px;" id="profAttVal">—</div>
           </div>
         </div>
       </div>
 
       <!-- Clean 3-Tab Sub-Navigation inside Profile (Zero Clutter!) -->
       <div class="seg-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;" id="profSubTabs">
-        <div class="pill active" id="profSubCal" onclick="switchProfileSubTab('cal')">📅 Календарь</div>
-        <div class="pill" id="profSubNotify" onclick="switchProfileSubTab('notify')">🔔 Уведомления</div>
-        <div class="pill" id="profSubSettings" onclick="switchProfileSubTab('settings')">⚙️ Настройки</div>
+        <div class="pill active" id="profSubCal" onclick="switchProfileSubTab('cal')" data-uz="📅 Kalendar" data-en="📅 Calendar">📅 Календарь</div>
+        <div class="pill" id="profSubNotify" onclick="switchProfileSubTab('notify')" data-uz="🔔 Bildirişnomalar" data-en="🔔 Notifications">🔔 Уведомления</div>
+        <div class="pill" id="profSubSettings" onclick="switchProfileSubTab('settings')" data-uz="⚙️ Sozlamalar" data-en="⚙️ Settings">⚙️ Настройки</div>
       </div>
 
       <!-- SUB-PANE 1: INTERACTIVE PERSONAL CALENDAR -->
@@ -960,17 +960,17 @@
         <div class="panel" id="profCalendarPanel">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
             <div>
-              <div style="font-size:14.5px; font-weight:800;" id="profCalTitle">📅 Мой календарь</div>
-              <div style="font-size:11px; color:var(--text-muted);" id="profCalSub">Пары, дедлайны Moodle и мероприятия</div>
+              <div style="font-size:14.5px; font-weight:800;" id="profCalTitle" data-uz="📅 Mening kalendarim" data-en="📅 My calendar">📅 Мой календарь</div>
+              <div style="font-size:11px; color:var(--text-muted);" id="profCalSub" data-uz="Darslar, Moodle dedlaynlari va tadbirlar" data-en="Classes, Moodle deadlines and events">Пары, дедлайны Moodle и мероприятия</div>
             </div>
             <input type="date" id="profCalDatePicker" onchange="onProfileCalDatePick(this.value)" style="background:var(--bg-elevated); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:4px 8px; font-size:12px; font-weight:700;" />
           </div>
           <div class="chips-scroll" id="profCalDayStrip" style="margin-bottom:10px;"></div>
           <div id="profCalDayItems" class="list-stack"></div>
           <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
-            <button class="btn-sm" style="flex:1;" onclick="openPinnedWeekFromProfile()">🗓 Вся неделя</button>
-            <button class="btn-sm" style="flex:1;" onclick="exportPinnedProfileIcs('daily')">📥 .ICS день</button>
-            <button class="btn-sm" style="flex:1;" onclick="exportPinnedProfileIcs('weekly')">📆 .ICS неделя</button>
+            <button class="btn-sm" style="flex:1;" onclick="openPinnedWeekFromProfile()" data-uz="🗓 Butun hafta" data-en="🗓 Whole week">🗓 Вся неделя</button>
+            <button class="btn-sm" style="flex:1;" onclick="exportPinnedProfileIcs('daily')" data-uz="📥 .ICS kun" data-en="📥 .ICS day">📥 .ICS день</button>
+            <button class="btn-sm" style="flex:1;" onclick="exportPinnedProfileIcs('weekly')" data-uz="📆 .ICS hafta" data-en="📆 .ICS week">📆 .ICS неделя</button>
           </div>
         </div>
 
@@ -988,12 +988,12 @@
       <div id="profPaneNotify" style="display:none;">
         <div class="panel" id="profAlertsPrefsPanel">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-            <div style="font-size:14.5px; font-weight:800;" id="profAlertsTitle">🔔 Центр уведомлений бота</div>
+            <div style="font-size:14.5px; font-weight:800;" id="profAlertsTitle" data-uz="🔔 Bot bildirişnomalari" data-en="🔔 Bot notifications">🔔 Уведомления бота</div>
             <span style="font-size:11px; color:#34d399; font-weight:700;" id="profDigestSavedBadge"></span>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-            <span style="font-size:12.5px; color:var(--text-sec); font-weight:700;">🌅 Время ежедневной сводки:</span>
+            <span style="font-size:12.5px; color:var(--text-sec); font-weight:700;" data-uz="🌅 Kunlik xulosa vaqti:" data-en="🌅 Daily summary time:">🌅 Время ежедневной сводки:</span>
             <input type="time" id="profDigestTimeInp" value="07:45" onchange="onCustomDigestTimeChange(this.value)" style="background:var(--bg-elevated); color:var(--text); border:1px solid var(--border-glow); border-radius:9px; padding:5px 9px; font-weight:800; font-size:13px;" />
           </div>
           <div class="chips-scroll" style="margin-bottom:10px;" id="profDigestQuickChips">
@@ -1005,16 +1005,16 @@
             <div class="pill pill-sm" onclick="setDigestTimePreset('09:00')">09:00</div>
           </div>
 
-          <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:700;">⏰ Напоминание перед каждой парой за:</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:700;" data-uz="⏰ Har bir darsdan oldin eslatiş:" data-en="⏰ Remind me before each class:">⏰ Напоминание перед каждой парой за:</div>
           <div class="chips-scroll" id="profLeadQuickChips" style="margin-bottom:12px;">
-            <div class="pill pill-sm" data-lead="10" onclick="setLeadTimePreset(10)">10 мин</div>
-            <div class="pill pill-sm" data-lead="15" onclick="setLeadTimePreset(15)">15 мин</div>
-            <div class="pill pill-sm active" data-lead="20" onclick="setLeadTimePreset(20)">20 мин</div>
-            <div class="pill pill-sm" data-lead="30" onclick="setLeadTimePreset(30)">30 мин</div>
-            <div class="pill pill-sm" data-lead="45" onclick="setLeadTimePreset(45)">45 мин</div>
+            <div class="pill pill-sm" data-lead="10" onclick="setLeadTimePreset(10)" data-uz="10 daq." data-en="10 min">10 мин</div>
+            <div class="pill pill-sm" data-lead="15" onclick="setLeadTimePreset(15)" data-uz="15 daq." data-en="15 min">15 мин</div>
+            <div class="pill pill-sm active" data-lead="20" onclick="setLeadTimePreset(20)" data-uz="20 daq." data-en="20 min">20 мин</div>
+            <div class="pill pill-sm" data-lead="30" onclick="setLeadTimePreset(30)" data-uz="30 daq." data-en="30 min">30 мин</div>
+            <div class="pill pill-sm" data-lead="45" onclick="setLeadTimePreset(45)" data-uz="45 daq." data-en="45 min">45 мин</div>
           </div>
 
-          <button class="btn-sm" style="width:100%; padding:10px; background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.4); color:#6ee7b7; font-size:12.5px;" onclick="testMyAlertsNow(this)">🧪 Отправить тест уведомлений в Telegram бот</button>
+          <button class="btn-sm" style="width:100%; padding:10px; background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.4); color:#6ee7b7; font-size:12.5px;" onclick="testMyAlertsNow(this)" data-uz="🧪 Botga sinov xabarini yuboriş" data-en="🧪 Send a test notification">🧪 Отправить тестовое уведомление</button>
         </div>
       </div>
 
@@ -1026,10 +1026,10 @@
           <!-- Home Screen Shortcut -->
           <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); gap:8px;">
             <div>
-              <div style="font-size:13px; font-weight:700;">📲 Ярлык на рабочий стол</div>
-              <div style="font-size:11px; color:var(--text-muted);">Быстрый запуск UWED в 1 тап</div>
+              <div style="font-size:13px; font-weight:700;" data-uz="📲 Ekranga yorliq" data-en="📲 Home screen shortcut">📲 Ярлык на экран телефона</div>
+              <div style="font-size:11px; color:var(--text-muted);" data-uz="UWEDni 1 bosişda oçiş" data-en="Open UWED in one tap">Открывать UWED в одно касание</div>
             </div>
-            <button class="btn-sm" style="background:rgba(56,189,248,0.18); border-color:rgba(56,189,248,0.4); color:#38bdf8; font-weight:800;" onclick="triggerAddToHomeScreen()">Установить</button>
+            <button class="btn-sm" style="background:rgba(56,189,248,0.18); border-color:rgba(56,189,248,0.4); color:#38bdf8; font-weight:800;" onclick="triggerAddToHomeScreen()" data-uz="Õrnatiş" data-en="Add">Установить</button>
           </div>
 
           <!-- Theme Switcher -->
@@ -1060,10 +1060,10 @@
           <!-- Quick Shortcuts -->
           <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="switchTab('overlap')">
             <div>
-              <div style="font-size:13px; font-weight:700;">🤝 Общее время (+1 участник)</div>
-              <div style="font-size:11px; color:var(--text-muted);">Найти окно с друзьями и профессором</div>
+              <div style="font-size:13px; font-weight:700;" data-uz="🤝 Umumiy vaqt" data-en="🤝 Common free time">🤝 Общее время</div>
+              <div style="font-size:11px; color:var(--text-muted);" data-uz="Dõstlar va õqituvçi bilan bõş vaqt topiş" data-en="Find a free slot with friends and a professor">Найти окно с друзьями и профессором</div>
             </div>
-            <span style="color:#38bdf8; font-weight:800; font-size:12px;">Открыть →</span>
+            <span style="color:#38bdf8; font-weight:800; font-size:12px;" data-uz="Oçiş →" data-en="Open →">Открыть →</span>
           </div>
 
           <!-- Reset Cache -->
@@ -1086,7 +1086,7 @@
           <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;" id="modalSubtitle"></div>
         </div>
         <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
-          <button class="btn-sm" id="modalRenameBtn" style="display:none; background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.35); color:#38bdf8;" onclick="renameCurrentStudentModal()">✏️ Имя</button>
+          <button class="btn-sm" id="modalRenameBtn" style="display:none; background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.35); color:#38bdf8;" onclick="renameCurrentStudentModal()" data-uz="✏️ Ism" data-en="✏️ Name">✏️ Имя</button>
           <button class="btn-sm" id="modalPinBtn" style="display:none;"></button>
           <button class="modal-close" onclick="closeModal()">✕</button>
         </div>
@@ -1094,7 +1094,7 @@
       <!-- Inline Student Rename Bar (replaces window.prompt which locks WebView keyboard!) -->
       <div id="modalRenameBar" style="display:none; padding:8px 16px; border-bottom:1px solid var(--border); background:var(--bg-elevated);">
         <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="modalRenameInput" class="search-input" placeholder="Введите ФИО студента..." style="flex:1; padding:7px 10px; font-size:14px;" onkeydown="if(event.key==='Enter') saveInlineStudentRename()" />
+          <input type="text" id="modalRenameInput" class="search-input" placeholder="Введите ФИО студента..." data-uz="Talaba F.I.Ş." data-en="Student full name" style="flex:1; padding:7px 10px; font-size:14px;" onkeydown="if(event.key==='Enter') saveInlineStudentRename()" />
           <button class="btn-sm" style="background:#0284c7; color:#fff; border:none; padding:7px 12px; font-weight:800;" onclick="saveInlineStudentRename()">✓</button>
           <button class="btn-sm" style="padding:7px 10px;" onclick="document.getElementById('modalRenameBar').style.display='none'">✕</button>
         </div>
@@ -1103,8 +1103,8 @@
       <div style="padding: 10px 16px 8px; border-bottom: 1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <div style="display:flex; gap:5px; flex-shrink:0;">
-            <button class="pill pill-sm active" id="modalModeDay" onclick="setModalViewMode('day')">📅 День</button>
-            <button class="pill pill-sm" id="modalModeWeek" onclick="setModalViewMode('week')">🗓 Неделя</button>
+            <button class="pill pill-sm active" id="modalModeDay" onclick="setModalViewMode('day')" data-uz="📅 Kun" data-en="📅 Day">📅 День</button>
+            <button class="pill pill-sm" id="modalModeWeek" onclick="setModalViewMode('week')" data-uz="🗓 Hafta" data-en="🗓 Week">🗓 Неделя</button>
           </div>
           <input type="date" id="modalDatePicker" onchange="onModalDatePick(this.value)" style="background:var(--bg-elevated); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:5px 8px; font-size:11.5px; font-family:inherit; font-weight:700;" />
         </div>

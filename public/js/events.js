@@ -242,7 +242,7 @@ function toggleEventAttendance(evId) {
   const verifiedMoodle = getVerifiedMoodleIdentity();
   if (!verifiedMoodle && !STATE.isAdmin) {
     STATE.pendingEventRegId = evId;
-    showToast("🔒 Для записи на мероприятие подтвердите личность через Moodle", 3400);
+    showToast(inLang("🔒 Чтобы записаться, подтвердите личность через Moodle", "🔒 Yozilişdan oldin Moodle orqali şaxsingizni tasdiqlang", "🔒 Confirm who you are through Moodle to sign up"), 3400);
     switchTab("moodle");
     return;
   }
@@ -403,7 +403,7 @@ function renderEventsTab() {
   const pastChip = document.getElementById("evSortPast");
   if (pastChip) {
     const isRu = STATE.lang === "ru";
-    pastChip.textContent = isRu ? `📦 Прошедшие (${pastCount})` : `📦 Õtganlar (${pastCount})`;
+    pastChip.textContent = inLang(`📦 Прошедшие (${pastCount})`, `📦 Õtganlar (${pastCount})`, `📦 Past (${pastCount})`);
   }
 
   let list = baseFiltered.filter((ev) => {
@@ -443,12 +443,11 @@ function renderEventsTab() {
     : "";
 
   if (!list.length) {
-    const isRu = STATE.lang === "ru";
     const pastBtn = STATE.eventSort !== "past" && pastCount > 0
-      ? `<div style="margin-top:10px;"><button class="btn-sm" onclick="setEventSort('past')">📦 ${esc(isRu ? `Показать прошедшие (${pastCount})` : `Õtganlarni kõriş (${pastCount})`)}</button></div>`
+      ? `<div style="margin-top:10px;"><button class="btn-sm" onclick="setEventSort('past')">📦 ${esc(inLang(`Показать прошедшие (${pastCount})`, `Õtganlarni kõriş (${pastCount})`, `Show past events (${pastCount})`))}</button></div>`
       : "";
     const emptyTxt = STATE.eventSort === "date" || STATE.eventSort === "new"
-      ? (isRu ? "Актуальных предстоящих мероприятий пока нет." : "Hozirça kutilayotgan yangi tadbirlar yõq.")
+      ? (inLang("Актуальных предстоящих мероприятий пока нет.", "Hozirça kutilayotgan yangi tadbirlar yõq.", "No upcoming events yet."))
       : t.evEmpty;
     box.innerHTML = `${pinPromptHtml}<div class="empty-msg">${esc(emptyTxt)}${pastBtn}</div>`;
     if (pBox) pBox.style.display = "none";

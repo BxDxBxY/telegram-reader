@@ -67,17 +67,16 @@ function renderMap2DSvg() {
   if (!box) return;
   const bList = (STATE.campusData && STATE.campusData.buildings) || [];
   const cur = detectCurrentSlotAndDay();
-  const isRu = STATE.lang === "ru";
   const coords = {
-    A: { x: 115, y: 120, w: 92, h: 52, color: "#3b82f6", lbl: isRu ? "Блок A" : "A blok" },
-    B: { x: 245, y: 95, w: 96, h: 66, color: "#06b6d4", lbl: isRu ? "Блок B" : "B blok" },
-    D: { x: 245, y: 185, w: 96, h: 52, color: "#10b981", lbl: isRu ? "Блок D" : "D blok" },
-    C: { x: 115, y: 195, w: 92, h: 42, color: "#8b5cf6", lbl: isRu ? "Блок C" : "C (Rektorat)" },
+    A: { x: 115, y: 120, w: 92, h: 52, color: "#3b82f6", lbl: inLang("Блок A", "A blok", "Block A") },
+    B: { x: 245, y: 95, w: 96, h: 66, color: "#06b6d4", lbl: inLang("Блок B", "B blok", "Block B") },
+    D: { x: 245, y: 185, w: 96, h: 52, color: "#10b981", lbl: inLang("Блок D", "D blok", "Block D") },
+    C: { x: 115, y: 195, w: 92, h: 42, color: "#8b5cf6", lbl: inLang("Блок C", "C (Rektorat)", "Block C") },
     ECO: { x: 35, y: 175, w: 62, h: 42, color: "#22c55e", lbl: "ECO" },
-    SOK: { x: 365, y: 115, w: 72, h: 46, color: "#f59e0b", lbl: isRu ? "Спорт" : "SOK" },
-    Basseyn: { x: 365, y: 178, w: 72, h: 42, color: "#0ea5e9", lbl: isRu ? "Бассейн" : "Basseyn" },
+    SOK: { x: 365, y: 115, w: 72, h: 46, color: "#f59e0b", lbl: inLang("Спорт", "SOK", "Sports") },
+    Basseyn: { x: 365, y: 178, w: 72, h: 42, color: "#0ea5e9", lbl: inLang("Бассейн", "Basseyn", "Pool") },
     F: { x: 35, y: 110, w: 62, h: 42, color: "#ec4899", lbl: "F" },
-    KPP: { x: 175, y: 268, w: 92, h: 28, color: "#64748b", lbl: "🚪 КПП" },
+    KPP: { x: 175, y: 268, w: 92, h: 28, color: "#64748b", lbl: inLang("🚪 КПП", "🚪 Darvoza", "🚪 Gate") },
   };
 
   const freeCounts = {};
@@ -114,9 +113,9 @@ function renderMap2DSvg() {
       <rect width="460" height="315" fill="url(#uwedGrid)"/>
       <!-- Campus Main Walkways -->
       <path d="M 221 268 L 221 155 M 160 175 L 365 175 M 221 120 L 245 120" stroke="rgba(56,189,248,0.35)" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 6" fill="none"/>
-      <text x="230" y="28" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">🏛 UWED / JIDU CAMPUS — ${isRu ? "Нажмите на здание" : "Binoni bosing"}</text>
+      <text x="230" y="28" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">🏛 UWED / JIDU CAMPUS — ${inLang("Нажмите на здание", "Binoni bosing", "Tap a building")}</text>
       ${shapes}
-      <text x="230" y="308" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">пр. Мустакиллик, 54 · Ташкент</text>
+      <text x="230" y="308" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">${inLang("пр. Мустакиллик, 54 · Ташкент", "Mustaqillik şoh kõçasi, 54 · Toşkent", "54 Mustaqillik Ave · Tashkent")}</text>
     </svg>`;
 }
 
@@ -126,18 +125,17 @@ function applyMapDisplayMode(mode) {
   const s2d = document.getElementById("uwedMap2DSvg");
   const btn = document.getElementById("btnMapModeToggle");
   const satBtn = document.getElementById("btnSatToggle");
-  const isRu = STATE.lang === "ru";
   if (mode === "2d") {
     if (ml) ml.style.display = "none";
     if (s2d) s2d.style.display = "block";
     if (satBtn) satBtn.style.display = "none";
-    if (btn) btn.textContent = isRu ? "🌍 3D Карта" : "🌍 3D Xarita";
+    if (btn) btn.textContent = inLang("🌍 3D Карта", "🌍 3D Xarita", "🌍 3D map");
     renderMap2DSvg();
   } else {
     if (s2d) s2d.style.display = "none";
     if (ml) ml.style.display = "block";
     if (satBtn) satBtn.style.display = "inline-flex";
-    if (btn) btn.textContent = isRu ? "🗺 2D Схема" : "🗺 2D Sxema";
+    if (btn) btn.textContent = inLang("🗺 2D Схема", "🗺 2D Sxema", "🗺 2D plan");
     if (uwedMapInstance) {
       requestAnimationFrame(() => { try { uwedMapInstance.resize(); } catch (_) {} });
     }
@@ -157,13 +155,12 @@ function toggleMapRenderMode() {
 function initMap3D(force3D = false) {
   const bList = (STATE.campusData && STATE.campusData.buildings) || [];
   const chipsEl = document.getElementById("map3dBuildingChips");
-  const isRu = STATE.lang === "ru";
   if (chipsEl && bList.length) {
     chipsEl.innerHTML =
-      `<div class="pill pill-sm ${!uwedSelectedBldCode ? "active" : ""}" onclick="selectMap3DBuilding(null)">🌐 ${isRu ? "Все" : "Barçasi"}</div>` +
+      `<div class="pill pill-sm ${!uwedSelectedBldCode ? "active" : ""}" onclick="selectMap3DBuilding(null)">🌐 ${inLang("Все", "Barçasi", "All")}</div>` +
       bList
         .map((b) => {
-          const nm = b["name_" + (isRu ? "ru" : "uz")] || b.name_uz || b.code;
+          const nm = placeName(b);
           return `<div class="pill pill-sm ${uwedSelectedBldCode === b.code ? "active" : ""}" onclick="selectMap3DBuilding(${jsArg(b.code)})">📍 ${esc(nm)}</div>`;
         })
         .join("");
@@ -270,7 +267,7 @@ function renderMap3DPins() {
     const el = document.createElement("button");
     el.type = "button";
     el.className = "map-pin-btn" + (uwedSelectedBldCode === b.code ? " selected" : "");
-    const label = b["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || b.name_uz || b.code;
+    const label = placeName(b);
     el.innerHTML = `<span>🏢 ${esc(label)}</span>${bRooms.length ? `<span style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:99px;font-size:10px;">🟢 ${bFree}</span>` : ""}`;
     el.onclick = () => selectMap3DBuilding(b.code);
 
@@ -328,7 +325,7 @@ function selectMap3DBuilding(code) {
   const cur = detectCurrentSlotAndDay();
   const liveRooms = STATE.rooms.filter((r) => r.building === code && isTeachingRoom(r));
   const freeRooms = liveRooms.filter((r) => !getRoomDayEvents(r.id, cur.day)[cur.slot]);
-  const bTitle = b["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || b.name_uz || b.code;
+  const bTitle = placeName(b);
   const dirRooms = b.rooms || [];
 
   detailBox.style.display = "block";
@@ -360,7 +357,7 @@ function selectMap3DBuilding(code) {
            <div style="display:grid;gap:6px;max-height:210px;overflow-y:auto;">
              ${dirRooms
                .map((rm) => {
-                 const rName = rm["name_" + (STATE.lang === "ru" ? "ru" : "uz")] || rm.name_uz || "";
+                 const rName = placeName(rm);
                  return `<div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.75);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
                    <div>
                      <div style="font-size:12.5px;font-weight:700;">${esc(rName)}</div>
@@ -470,11 +467,11 @@ function showWalkingRoute(targetCode) {
 
   const guides = {
     uz: {
-      A: "🚶‍♂️ <b>A-blokga yo'nalish (90 metr · ~1 daqiqa):</b><br>1. Markaziy darvozadan (KPР) kirib to'g'ri xiyobon bo'ylab yuring.<br>2. Chap tomondagi 4 qavatli ko'k oynali bino — bu A blok. Bosh kirish eshigi favvora ro'parasida.",
-      B: "🚶‍♂️ <b>B-blokga yo'nalish (180 metr · ~2 daqiqa):</b><br>1. KPР darvozasidan kirib, markaziy maydondan o'ngga buriling.<br>2. 7 qavatli eng baland qoramtir bino tomon yuring. Bosh kirish eshigi 1-qavatda joylashgan.",
-      D: "🚶‍♂️ <b>D-blokga yo'nalish (260 metr · ~3 daqiqa):</b><br>1. B-blokning o'ng tomonidagi yo'lak orqali kampus ichkarisiga o'ting.<br>2. Xorijiy tillar va dekanatlar joylashgan 4 qavatli bino — D blok.",
-      ECO: "🚶‍♂️ <b>Eco-kutubxonaga yo'nalish (290 metr · ~3 daqiqa):</b><br>1. D-blok va B-blok o'rtasidagi yashil bog' yo'lagidan chapga buriling.<br>2. Alohida joylashgan zamonaviy 2 qavatli Eco-Library binosiga yetib kelasiz.",
-      SOK: "🚶‍♂️ <b>Sportzal va Basseynga yo'nalish (120 metr · ~1 daqiqa):</b><br>1. KPР darvozasidan kirgach, darhol chapdagi qizil g'ishtli sport majmuasi tomon yuring.<br>2. Basseyn va fitnes zallari alohida kirishga ega.",
+      A: "🚶‍♂️ <b>A-blokga yõnaliş (90 metr · ~1 daqiqa):</b><br>1. Markaziy darvozadan (KPP) kirib tõğri xiyobon bõylab yuring.<br>2. Çap tomondagi 4 qavatli kõk oynali bino — bu A blok. Boş kiriş eşigi favvora rõparasida.",
+      B: "🚶‍♂️ <b>B-blokga yõnaliş (180 metr · ~2 daqiqa):</b><br>1. KPP darvozasidan kirib, markaziy maydondan õngga buriling.<br>2. 7 qavatli eng baland qoramtir bino tomon yuring. Boş kiriş eşigi 1-qavatda joylaşgan.",
+      D: "🚶‍♂️ <b>D-blokga yõnaliş (260 metr · ~3 daqiqa):</b><br>1. B-blokning õng tomonidagi yõlak orqali kampus içkarisiga õting.<br>2. Xorijiy tillar va dekanatlar joylaşgan 4 qavatli bino — D blok.",
+      ECO: "🚶‍♂️ <b>Eco-kutubxonaga yõnaliş (290 metr · ~3 daqiqa):</b><br>1. D-blok va B-blok õrtasidagi yaşil boğ yõlagidan çapga buriling.<br>2. Alohida joylaşgan zamonaviy 2 qavatli Eco-Library binosiga yetib kelasiz.",
+      SOK: "🚶‍♂️ <b>Sportzal va Basseynga yõnaliş (120 metr · ~1 daqiqa):</b><br>1. KPP darvozasidan kirgaç, darhol çapdagi qizil ğiştli sport majmuasi tomon yuring.<br>2. Basseyn va fitnes zallari alohida kirişga ega.",
     },
     ru: {
       A: "🚶‍♂️ <b>Маршрут до Блока А (90 метров · ~1 мин):</b><br>1. Войдите через центральное КПП и идите прямо по главной аллее.<br>2. 4-этажный корпус слева с синими стеклами — это Блок А. Главный вход прямо напротив фонтана.",

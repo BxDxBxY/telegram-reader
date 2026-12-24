@@ -26,12 +26,12 @@ async function submitMoodleLogin() {
     return;
   }
   errEl.textContent = "";
-  btn.textContent = "⏳ moodle.uwed.uz bilan ulanmoqda...";
+  btn.textContent = inLang("⏳ Подключаемся к moodle.uwed.uz…", "⏳ moodle.uwed.uz bilan ulanmoqda…", "⏳ Connecting to moodle.uwed.uz…");
   btn.disabled = true;
   try {
     const data = await api("/api/uwed?action=moodle_login", { body: { login, password } });
     btn.disabled = false;
-    btn.textContent = "🔗 Moodle’ga ulanish";
+    btn.textContent = inLang("🔗 Подключить Moodle", "🔗 Moodlega ulaniş", "🔗 Connect Moodle");
     document.getElementById("mdlPassInp").value = "";
     if (data && data.ok) {
       localStorage.setItem("uwed_moodle_cache", JSON.stringify(data));
@@ -59,7 +59,7 @@ async function submitMoodleLogin() {
       try { autoLinkStudentFromMoodle(moodlePayload.fullname); } catch (_) {}
       try { renderProfileTab(); } catch (_) {}
       try { renderHomeDashboard(); } catch (_) {}
-      showToast("✅ Moodle подключён и синхронизирован с Telegram ботом!");
+      showToast(inLang("✅ Moodle подключён, бот будет напоминать о дедлайнах", "✅ Moodle ulandi, bot dedlaynlarni eslatadi", "✅ Moodle connected. The bot will remind you of deadlines"));
 
       // If user was verifying to register for an event, resume registration
       if (STATE.pendingEventRegId) {
@@ -73,13 +73,13 @@ async function submitMoodleLogin() {
     } else {
       errEl.textContent =
         data && data.error === "bad_login"
-          ? "❌ Login yoki parol xato (moodle.uwed.uz)"
-          : "❌ Moodle serveri javob bermadi, qayta urinib kõring.";
+          ? inLang("❌ Неверный логин или пароль (moodle.uwed.uz)", "❌ Login yoki parol xato (moodle.uwed.uz)", "❌ Wrong login or password (moodle.uwed.uz)")
+          : inLang("❌ Moodle не ответил. Попробуйте ещё раз.", "❌ Moodle serveri javob bermadi, qayta urinib kõring.", "❌ Moodle did not answer. Try again.");
     }
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = "🔗 Moodle’ga ulanish";
-    errEl.textContent = "❌ Tarmoq xatosi.";
+    btn.textContent = inLang("🔗 Подключить Moodle", "🔗 Moodlega ulaniş", "🔗 Connect Moodle");
+    errEl.textContent = inLang("❌ Нет связи с сервером.", "❌ Server bilan aloqa yõq.", "❌ No connection to the server.");
   }
 }
 
@@ -138,7 +138,7 @@ function syncMoodleGradesToGpa(moodleData) {
   if (mapped.length) {
     gpaSubjects = mapped;
     localStorage.setItem("uwed_gpa_source", "moodle");
-    localStorage.setItem("uwed_gpa_period", STATE.lang === "ru" ? "Текущий семестр (Moodle)" : "Joriy semestr (Moodle)");
+    localStorage.setItem("uwed_gpa_period", inLang("Текущий семестр (Moodle)", "Joriy semestr (Moodle)", "Current semester (Moodle)"));
     saveGpaState();
     try { renderGpaTab(); } catch (_) {}
   }
@@ -168,7 +168,7 @@ async function autoLinkStudentFromMoodle(fullname, groupName = "") {
   // Fallback: pin group directly if HEMIS gave us a group name
   if (groupName && String(groupName).trim().length >= 2) {
     const gClean = String(groupName).trim();
-    savePinnedProfile("STUDENT", `grp:${gClean}`, `Группа ${gClean}`);
+    savePinnedProfile("STUDENT", `grp:${gClean}`, inLang(`Группа ${gClean}`, `Guruh ${gClean}`, `Group ${gClean}`));
   }
 }
 
@@ -187,7 +187,7 @@ async function refreshMoodleData() {
       try { syncMoodleGradesToGpa(data); } catch (_) {}
       try { renderProfileTab(); } catch (_) {}
       try { renderHomeDashboard(); } catch (_) {}
-      showToast("✅ Moodle обновлён и синхронизирован с ботом");
+      showToast(inLang("✅ Moodle обновлён", "✅ Moodle yangilandi", "✅ Moodle updated"));
     } else if (data && data.error === "need_login") {
       logoutMoodle();
     }
@@ -262,7 +262,7 @@ async function saveMoodleNotifyPrefs() {
     morning_digest_time: digestTime,
     lead_time_mins: leadMins,
   };
-  if (stEl) stEl.textContent = "⏳ Сохранение...";
+  if (stEl) stEl.textContent = inLang("⏳ Сохраняем…", "⏳ Saqlanmoqda…", "⏳ Saving…");
   if (profBadge) profBadge.textContent = "⏳...";
   try {
     const res = await api("/api/telemetry?action=sync_moodle", { body: {
@@ -270,15 +270,15 @@ async function saveMoodleNotifyPrefs() {
     } });
     if (res && res.synced) {
       STATE.serverMoodle = { ...(STATE.serverMoodle || {}), ...prefs };
-      if (stEl) stEl.textContent = `✅ Сохранено! Сводка в ${digestTime}, пары за ${leadMins} мин.`;
-      if (profBadge) profBadge.textContent = `✅ ${digestTime} · за ${leadMins}м`;
-      showToast(`✅ Сводка настроена на ${digestTime}`);
+      if (stEl) stEl.textContent = inLang(`✅ Сохранено. Сводка в ${digestTime}, о паре — за ${leadMins} мин.`, `✅ Saqlandi. Kunlik xulosa ${digestTime} da, dars haqida ${leadMins} daqiqa oldin.`, `✅ Saved. Daily summary at ${digestTime}, class reminders ${leadMins} min before.`);
+      if (profBadge) profBadge.textContent = inLang(`✅ ${digestTime} · за ${leadMins} мин`, `✅ ${digestTime} · ${leadMins} daq. oldin`, `✅ ${digestTime} · ${leadMins} min before`);
+      showToast(inLang(`✅ Сводка будет приходить в ${digestTime}`, `✅ Kunlik xulosa ${digestTime} da keladi`, `✅ Daily summary set for ${digestTime}`));
     } else {
-      if (stEl) stEl.textContent = "⚠️ Откройте Mini App через Telegram бота для синхронизации.";
-      if (profBadge) profBadge.textContent = `💾 Локально (${digestTime})`;
+      if (stEl) stEl.textContent = inLang("⚠️ Откройте Mini App из бота, чтобы сохранить настройки.", "⚠️ Sozlamalarni saqlaş uçun Mini Appni bot orqali oçing.", "⚠️ Open the Mini App from the bot to save the settings.");
+      if (profBadge) profBadge.textContent = inLang(`💾 На этом устройстве (${digestTime})`, `💾 Şu qurilmada (${digestTime})`, `💾 On this device (${digestTime})`);
     }
   } catch (_) {
-    if (stEl) stEl.textContent = "❌ Ошибка сети";
+    if (stEl) stEl.textContent = inLang("❌ Нет связи с сервером", "❌ Server bilan aloqa yõq", "❌ No connection to the server");
     if (profBadge) profBadge.textContent = "";
   }
 }
@@ -421,14 +421,13 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
   const bodyEl = document.getElementById(`mdlCourseBody_${courseId}`);
   const sections = _moodleCourseCache[courseId];
   if (!bodyEl || !Array.isArray(sections)) return;
-  const isRu = STATE.lang === "ru";
   const iconForMod = (m) =>
     m === "assign" ? "📝" : m === "quiz" ? "✅" : m === "resource" ? "📄" : m === "folder" ? "📁" : m === "url" ? "🔗" : m === "forum" ? "💬" : "📌";
   const catBadge = (cat) => {
-    if (cat === "lecture") return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(2,132,199,0.16);color:#0284c7;">📖 ${isRu ? "Лекция" : "Ma'ruza"}</span>`;
-    if (cat === "seminar") return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(16,185,129,0.16);color:#059669;">🧪 ${isRu ? "Семинар" : "Seminar"}</span>`;
-    if (cat === "assign") return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(245,158,11,0.18);color:#d97706;">📝 ${isRu ? "Задание" : "Topshiriq"}</span>`;
-    return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(148,163,184,0.18);color:var(--text-muted);">📎 ${isRu ? "Материал" : "Material"}</span>`;
+    if (cat === "lecture") return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(2,132,199,0.16);color:#0284c7;">📖 ${inLang("Лекция", "Ma'ruza", "Lecture")}</span>`;
+    if (cat === "seminar") return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(16,185,129,0.16);color:#059669;">🧪 ${inLang("Семинар", "Seminar", "Seminar")}</span>`;
+    if (cat === "assign") return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(245,158,11,0.18);color:#d97706;">📝 ${inLang("Задание", "Topşiriq", "Assignment")}</span>`;
+    return `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(148,163,184,0.18);color:var(--text-muted);">📎 ${inLang("Материал", "Material", "Material")}</span>`;
   };
 
   const counts = { all: 0, lecture: 0, seminar: 0, assign: 0, other: 0 };
@@ -443,11 +442,11 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
   }
 
   const tabs = [
-    { k: "all", lbl: `${isRu ? "Все" : "Barchasi"} (${counts.all})` },
-    ...(counts.lecture ? [{ k: "lecture", lbl: `📖 ${isRu ? "Лекции" : "Ma'ruza"} (${counts.lecture})` }] : []),
-    ...(counts.seminar ? [{ k: "seminar", lbl: `🧪 ${isRu ? "Семинары" : "Seminar"} (${counts.seminar})` }] : []),
-    ...(counts.assign ? [{ k: "assign", lbl: `📝 ${isRu ? "Задания" : "Topshiriq"} (${counts.assign})` }] : []),
-    ...(counts.other ? [{ k: "other", lbl: `📎 ${isRu ? "Другое" : "Boshqa"} (${counts.other})` }] : []),
+    { k: "all", lbl: `${inLang("Все", "Barçasi", "All")} (${counts.all})` },
+    ...(counts.lecture ? [{ k: "lecture", lbl: `📖 ${inLang("Лекции", "Ma'ruza", "Lectures")} (${counts.lecture})` }] : []),
+    ...(counts.seminar ? [{ k: "seminar", lbl: `🧪 ${inLang("Семинары", "Seminar", "Seminars")} (${counts.seminar})` }] : []),
+    ...(counts.assign ? [{ k: "assign", lbl: `📝 ${inLang("Задания", "Topşiriq", "Assignments")} (${counts.assign})` }] : []),
+    ...(counts.other ? [{ k: "other", lbl: `📎 ${inLang("Другое", "Boşqa", "Other")} (${counts.other})` }] : []),
   ];
   const filterBar = `<div class="chips-scroll" style="margin-bottom:8px;">${tabs
     .map((tb) => `<button class="pill pill-sm ${activeCat === tb.k ? "active" : ""}" onclick="filterMoodleCourseTab(${Number(courseId)},'${tb.k}')">${esc(tb.lbl)}</button>`)
@@ -469,10 +468,10 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
             .map((f) => {
               const safeUrl = String(f.fileurl || "");
               const safeFn = String(f.filename || "file");
-              const safeTitle = String(m.name || f.filename || "Материал");
+              const safeTitle = String(m.name || f.filename || inLang("Материал", "Material", "Material"));
               return `<div style="display:inline-flex;align-items:center;gap:4px;margin-top:5px;margin-right:4px;">` +
                 `<a href="${safeHref(f.fileurl)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#059669;text-decoration:none;background:rgba(16,185,129,0.14);padding:3px 7px;border-radius:6px;font-weight:700;">⬇️ ${esc(f.filename)}</a>` +
-                `<button onclick="sendMoodleFileToBot(${jsArg(safeUrl)},${jsArg(safeFn)},${jsArg(safeTitle)},'Moodle')" style="background:rgba(2,132,199,0.14);border:1px solid rgba(2,132,199,0.35);color:#0284c7;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${isRu ? "В бот" : "Botga"}</button>` +
+                `<button onclick="sendMoodleFileToBot(${jsArg(safeUrl)},${jsArg(safeFn)},${jsArg(safeTitle)},'Moodle')" style="background:rgba(2,132,199,0.14);border:1px solid rgba(2,132,199,0.35);color:#0284c7;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:6px;cursor:pointer;">✈️ ${inLang("В бот", "Botga", "To bot")}</button>` +
                 `</div>`;
             })
             .join("");
@@ -500,7 +499,7 @@ function renderMoodleCourseBody(courseId, activeCat = "all") {
     })
     .join("");
 
-  bodyEl.innerHTML = filterBar + (secsHtml || `<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">${isRu ? "В этой категории материалов нет." : "Bu toifada materiallar yo'q."}</div>`);
+  bodyEl.innerHTML = filterBar + (secsHtml || `<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">${inLang("В этой категории материалов нет.", "Bu toifada materiallar yõq.", "No materials in this category.")}</div>`);
 }
 
 async function toggleMoodleCourseContents(courseId) {
@@ -517,46 +516,44 @@ async function toggleMoodleCourseContents(courseId) {
   if (chevEl) chevEl.textContent = "▴";
   if (bodyEl.dataset.loaded === "1") return;
 
-  const isRu = STATE.lang === "ru";
   const mdl = getVerifiedMoodleIdentity();
   const token = (mdl && mdl.token) || localStorage.getItem("uwed_moodle_token") || "";
   if (!token) {
-    bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${isRu ? "Войдите в Moodle для просмотра материалов." : "Materiallarni ko'rish uchun Moodle ga kiring."}</div>`;
+    bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${inLang("Войдите в Moodle для просмотра материалов.", "Materiallarni kõriş uçun Moodle ga kiring.", "Sign in to Moodle to see the materials.")}</div>`;
     return;
   }
-  bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">⏳ ${isRu ? "Загрузка лекций и файлов..." : "Ma'ruza va fayllar yuklanmoqda..."}</div>`;
+  bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">⏳ ${inLang("Загрузка лекций и файлов...", "Ma'ruza va fayllar yuklanmoqda...", "Loading lectures and files...")}</div>`;
   try {
     const res = await api("/api/uwed?action=moodle_course_contents", { body: { token, courseid: courseId } });
     if (!res.ok || !Array.isArray(res.sections) || !res.sections.length) {
-      bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${isRu ? "Материалы курса пока не опубликованы." : "Kurs materiallari hali yuklanmagan."}</div>`;
+      bodyEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">${inLang("Материалы курса пока не опубликованы.", "Kurs materiallari hali yuklanmagan.", "Course materials are not published yet.")}</div>`;
       return;
     }
     bodyEl.dataset.loaded = "1";
     _moodleCourseCache[courseId] = res.sections;
     renderMoodleCourseBody(courseId, "all");
   } catch (_) {
-    bodyEl.innerHTML = `<div style="font-size:12px;color:#fb7185;">⚠️ ${isRu ? "Не удалось загрузить материалы." : "Materiallarni yuklab bo'lmadi."}</div>`;
+    bodyEl.innerHTML = `<div style="font-size:12px;color:#fb7185;">⚠️ ${inLang("Не удалось загрузить материалы.", "Materiallarni yuklab bõlmadi.", "Could not load the materials.")}</div>`;
   }
 }
 
 async function sendMoodleFileToBot(fileurl, filename, title, course) {
   haptic("medium");
-  const isRu = STATE.lang === "ru";
   const u = getCurrentUser();
   if (!u || !/^\d+$/.test(String(u.id || ""))) {
-    showToast(isRu ? "Откройте Mini App внутри Telegram, чтобы получить файл в чат." : "Faylni botga olish uchun Mini App'ni Telegram ichida oching.");
+    showToast(inLang("Откройте Mini App внутри Telegram, чтобы получить файл в чат.", "Faylni botga oliş uçun Mini App'ni Telegram içida oçing.", "Open the Mini App inside Telegram to get the file in the chat."));
     return;
   }
-  showToast(isRu ? `✈️ Отправляю «${filename}» в чат бота...` : `✈️ «${filename}» botga yuborilmoqda...`);
+  showToast(inLang(`✈️ Отправляю «${filename}» в чат бота...`, `✈️ «${filename}» botga yuborilmoqda...`, `✈️ Sending “${filename}” to the bot chat...`));
   try {
     const res = await api("/api/uwed?action=moodle_send_file", { body: { fileurl, filename, title, course, chat_id: String(u.id) } });
     if (res && res.ok) {
-      showToast(isRu ? "✅ Файл отправлен в чат с @uwedhelpdesk_bot!" : "✅ Fayl @uwedhelpdesk_bot chatiga yuborildi!");
+      showToast(inLang("✅ Файл отправлен в чат с @uwedhelpdesk_bot!", "✅ Fayl @uwedhelpdesk_bot çatiga yuborildi!", "✅ File sent to the @uwedhelpdesk_bot chat!"));
     } else {
-      showToast(isRu ? "⚠️ Не удалось отправить файл. Откройте по прямой ссылке." : "⚠️ Faylni yuborib bo'lmadi.");
+      showToast(inLang("⚠️ Не удалось отправить файл. Откройте по прямой ссылке.", "⚠️ Faylni yuborib bõlmadi.", "⚠️ Could not send the file. Use the direct link."));
     }
   } catch (_) {
-    showToast(isRu ? "⚠️ Ошибка сети при отправке файла." : "⚠️ Tarmoq xatoligi.");
+    showToast(inLang("⚠️ Ошибка сети при отправке файла.", "⚠️ Tarmoqda xatolik.", "⚠️ Network error while sending the file."));
   }
 }
 
@@ -579,9 +576,9 @@ function initHomeScreenShortcutPrompt() {
   const tEl = document.getElementById("homeShortcutTitle");
   const sEl = document.getElementById("homeShortcutSub");
   const bEl = document.getElementById("homeShortcutBtn");
-  if (tEl) tEl.textContent = isRu ? "📲 Ярлык UWED на рабочий стол" : isEn ? "📲 Add UWED Shortcut" : "📲 UWED ilovasini ekranga qo'shish";
-  if (sEl) sEl.textContent = isRu ? "Открывайте расписание, Moodle и HEMIS в 1 тап, как обычное приложение." : isEn ? "Open schedule, Moodle & HEMIS in 1 tap from your home screen." : "Dars jadvali, Moodle va HEMIS'ni 1 bosishda ilova kabi oching.";
-  if (bEl) bEl.textContent = isRu ? "Установить" : isEn ? "Add" : "O'rnatish";
+  if (tEl) tEl.textContent = isRu ? "📲 Ярлык UWED на рабочий стол" : isEn ? "📲 Add UWED Shortcut" : "📲 UWED ilovasini ekranga qõşiş";
+  if (sEl) sEl.textContent = isRu ? "Открывайте расписание, Moodle и HEMIS в 1 тап, как обычное приложение." : isEn ? "Open schedule, Moodle & HEMIS in 1 tap from your home screen." : "Dars jadvali, Moodle va HEMISni 1 bosişda ilova kabi oçing.";
+  if (bEl) bEl.textContent = isRu ? "Установить" : isEn ? "Add" : "Õrnatiş";
 
   if (tg && typeof tg.checkHomeScreenStatus === "function") {
     try {
@@ -611,7 +608,6 @@ function dismissHomeShortcutBanner() {
 
 function triggerAddToHomeScreen() {
   haptic("medium");
-  const isRu = STATE.lang === "ru";
   if (tg && typeof tg.addToHomeScreen === "function") {
     try {
       tg.addToHomeScreen();
@@ -627,9 +623,11 @@ function triggerAddToHomeScreen() {
     return;
   }
   showToast(
-    isRu
-      ? "Нажмите «⋯» (Меню вверху) → «Добавить на экран «Домой»»"
-      : "Yuqoridagi «⋯» menyuni bosing → «Bosh ekranga qo'shish»",
+    inLang(
+      "Нажмите «⋯» вверху → «Добавить на экран „Домой“»",
+      "Yuqoridagi «⋯» menyuni bosing → «Boş ekranga qõşiş»",
+      "Tap “⋯” at the top → “Add to Home Screen”"
+    ),
     4200
   );
 }

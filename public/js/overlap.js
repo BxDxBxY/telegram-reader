@@ -20,7 +20,7 @@ function renderOverlapSelectedChips() {
   if (!box) return;
   const list = STATE.overlapPeople || [];
   if (!list.length) {
-    box.innerHTML = `<span style="font-size:11.5px; color:var(--text-muted);">Участники не выбраны — добавьте студентов, группы или профессора ниже</span>`;
+    box.innerHTML = `<span style="font-size:11.5px; color:var(--text-muted);">${inLang("Пока никого. Добавьте студентов, группы или преподавателя ниже.", "Hozirça heç kim yõq. Quyida talaba, guruh yoki õqituvçi qõşing.", "Nobody yet. Add students, groups or a teacher below.")}</span>`;
     return;
   }
   box.innerHTML = list
@@ -56,7 +56,7 @@ async function addOverlapPerson(kind, id, title) {
   if (!STATE.overlapPeople) STATE.overlapPeople = [];
   const key = `${kind}:${id}`;
   if (STATE.overlapPeople.some((x) => `${x.kind}:${x.id}` === key)) {
-    showToast("Этот участник уже добавлен");
+    showToast(inLang("Этот участник уже добавлен", "Bu iştirokçi allaqaçon qõşilgan", "Already added"));
     return;
   }
   const resEl = document.getElementById("ovMultiResults");
@@ -92,11 +92,11 @@ async function fillOverlapMe() {
     if (raw) {
       const p = JSON.parse(raw);
       await addOverlapPerson(p.kind, p.id, `🎓 ${p.title}`);
-      showToast("✅ Вы добавлены в список участников");
+      showToast(inLang("✅ Вы добавлены в список", "✅ Siz rõyxatga qõşildingiz", "✅ You are on the list"));
       return;
     }
   } catch (_) {}
-  showToast("Сначала сохраните своё расписание в разделе «Студенты» или «Профиль»");
+  showToast(inLang("Сначала закрепите своё расписание в разделе «Студенты» или «Профиль»", "Avval «Talabalar» yoki «Profil» bõlimida jadvalingizni biriktiring", "Pin your timetable in Students or Profile first"));
 }
 
 function clearOverlapPeople() {
@@ -174,7 +174,7 @@ function onOverlapMultiSearch() {
             const gid = `grp:${pClean}`;
             if (pClean.length >= 2 && pClean.toUpperCase().includes(qUp) && !seenIds.has(`S:${gid}`)) {
               seenIds.add(`S:${gid}`);
-              items.push({ kind: "STUDENT", id: gid, title: `👥 Группа ${pClean}` });
+              items.push({ kind: "STUDENT", id: gid, title: `👥 ${inLang("Группа", "Guruh", "Group")} ${pClean}` });
             }
           }
         }
@@ -194,12 +194,12 @@ function onOverlapMultiSearch() {
             return `
               <div class="list-item" style="padding:9px 12px;" onclick="addOverlapPerson(${jsArg(it.kind)}, ${jsArg(it.id)}, ${jsArg(safeT)})">
                 <div class="list-title" style="font-size:13px;">${esc(it.title)}</div>
-                <span style="color:#34d399; font-size:12px; font-weight:800;">+ Добавить</span>
+                <span style="color:#34d399; font-size:12px; font-weight:800;">+ ${inLang("Добавить", "Qõşiş", "Add")}</span>
               </div>
             `;
           })
           .join("")
-      : `<div class="empty-msg" style="padding:8px;">Ничего не найдено</div>`;
+      : `<div class="empty-msg" style="padding:8px;">${inLang("Ничего не найдено", "Heç narsa topilmadi", "Nothing found")}</div>`;
   }, 260);
 }
 
@@ -269,7 +269,6 @@ async function chooseOverlapPerson(slotNum, kind, id, title) {
 
 function renderOverlapOutput() {
   const t = T();
-  const isRu = STATE.lang === "ru";
   const box = document.getElementById("overlapComparisonOutput");
   const sumBar = document.getElementById("overlapSummaryBar");
   if (!box) return;
@@ -277,11 +276,11 @@ function renderOverlapOutput() {
   const people = STATE.overlapPeople || [];
   if (people.length < 2) {
     if (sumBar) sumBar.innerHTML = "";
-    box.innerHTML = `<div class="empty-msg">${isRu ? "Добавьте минимум 2 участников (например, вас, друзей из других групп и профессора), чтобы найти общее свободное время!" : "Umumiy bõş vaqtni topiş uçun kamida 2 kişi tanlang!"}</div>`;
+    box.innerHTML = `<div class="empty-msg">${inLang("Добавьте минимум 2 участников (например, вас, друзей из других групп и профессора), чтобы найти общее свободное время!", "Umumiy bõş vaqtni topiş uçun kamida 2 kişi tanlang!", "Add at least 2 people (you, friends from other groups, a professor) to find a common free time.")}</div>`;
     return;
   }
   if (people.some((p) => p.loading)) {
-    box.innerHTML = `<div class="empty-msg">⏳ ${isRu ? "Загружаем расписание участников..." : "Jadvallar yuklanmoqda..."}</div>`;
+    box.innerHTML = `<div class="empty-msg">⏳ ${inLang("Загружаем расписание участников...", "Jadvallar yuklanmoqda...", "Loading timetables...")}</div>`;
     return;
   }
 
@@ -346,9 +345,9 @@ function renderOverlapOutput() {
           <div class="slot-row free">
             <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
             <div class="slot-info">
-              <div class="slot-subj" style="color:#34d399;">🟢 ${esc(isRu ? `Все ${people.length} свободны!` : `Barça (${people.length}) bõş!`)}</div>
+              <div class="slot-subj" style="color:#34d399;">🟢 ${esc(inLang(`Все ${people.length} свободны!`, `Barça (${people.length}) bõş!`, `All ${people.length} are free!`))}</div>
               <div class="slot-meta">${esc(people.map((p) => p.title).join(" · "))}</div>
-              <button class="btn-sm" style="margin-top:6px; font-size:11px;" onclick="openFreeRoomsForSlot(${sid}, ${d})">🚪 ${isRu ? "Свободные аудитории в это окно" : "Bu vaqtda bõş xonalar"}</button>
+              <button class="btn-sm" style="margin-top:6px; font-size:11px;" onclick="openFreeRoomsForSlot(${sid}, ${d})">🚪 ${inLang("Свободные аудитории в это окно", "Bu vaqtda bõş xonalar", "Free rooms at this time")}</button>
             </div>
           </div>`);
       } else if (allSameClass) {
@@ -357,21 +356,19 @@ function renderOverlapOutput() {
           <div class="slot-row" style="border-left:4px solid #38bdf8; background:rgba(56,189,248,0.09);">
             <div class="slot-time">${t.pairLabel(sid)}<span>${s.start_time}–${s.end_time}</span></div>
             <div class="slot-info">
-              <div class="slot-subj" style="color:#38bdf8;">🤝 ${isRu ? "Общая пара!" : "Umumiy dars!"} ${esc(toNewUz(ev0.title || ev0.t || ""))}</div>
-              <div class="slot-meta" style="margin-top:3px;">🚪 Ауд. <b>${esc(ev0.room_number || ev0.r || "—")}</b> · 👨‍🏫 ${esc(toNewUz(ev0.instructor || ev0.i || "—"))}</div>
+              <div class="slot-subj" style="color:#38bdf8;">🤝 ${inLang("Общая пара!", "Umumiy dars!", "Shared class!")} ${esc(toNewUz(ev0.title || ev0.t || ""))}</div>
+              <div class="slot-meta" style="margin-top:3px;">🚪 <b>${esc(ev0.room_number || ev0.r || "—")}</b> · 👨‍🏫 ${esc(toNewUz(ev0.instructor || ev0.i || "—"))}</div>
             </div>
           </div>`);
       } else {
         const cls = busyPeople.length === people.length ? "busy" : "warn";
-        const hdr = isRu
-          ? `Свободны ${freePeople.length} из ${people.length}`
-          : `${freePeople.length} / ${people.length} bõş`;
+        const hdr = inLang(`Свободны ${freePeople.length} из ${people.length}`, `${freePeople.length} / ${people.length} bõş`, `${freePeople.length} of ${people.length} free`);
         const lines = people
           .map((p, idx) => {
             const ev = evs[idx];
             return ev
               ? `🔴 <b>${esc(p.title)}:</b> ${esc(ev.room_number || ev.r || "?")} (${esc(toNewUz(ev.title || ev.t || ""))})`
-              : `🟢 <b>${esc(p.title)}:</b> ${t.ovPersonFree || "Свободен"}`;
+              : `🟢 <b>${esc(p.title)}:</b> ${t.ovPersonFree || inLang("Свободен", "Bõş", "Free")}`;
           })
           .join("<br>");
         dayRows.push(`
@@ -390,7 +387,7 @@ function renderOverlapOutput() {
       htmlSections.push(`
         <div style="margin-bottom:12px;">
           <div style="font-size:12.5px; font-weight:800; color:#38bdf8; margin-bottom:6px;">📌 ${esc(dayTitle)}</div>
-          ${dayRows.length ? dayRows.join("") : `<div style="font-size:11.5px; color:var(--text-muted); padding:6px 10px;">${isRu ? "Нет общих окон в этот день" : "Bu kuni umumiy bõş vaqt yõq"}</div>`}
+          ${dayRows.length ? dayRows.join("") : `<div style="font-size:11.5px; color:var(--text-muted); padding:6px 10px;">${inLang("Нет общих окон в этот день", "Bu kuni umumiy bõş vaqt yõq", "No common free time on this day")}</div>`}
         </div>`);
     } else {
       htmlSections.push(...dayRows);
@@ -402,23 +399,23 @@ function renderOverlapOutput() {
       <div class="panel" style="display:flex; justify-content:space-around; align-items:center; padding:10px 12px; margin-bottom:10px; gap:8px;">
         <div style="text-align:center;">
           <div style="font-size:18px; font-weight:800; color:#a78bfa;">${people.length}</div>
-          <div style="font-size:11px; color:var(--text-muted);">👥 ${isRu ? "Участников" : "Iştirokçi"}</div>
+          <div style="font-size:11px; color:var(--text-muted);">👥 ${inLang("Участников", "Iştirokçi", "People")}</div>
         </div>
         <div style="width:1px; height:28px; background:var(--border);"></div>
         <div style="text-align:center;">
           <div style="font-size:18px; font-weight:800; color:#34d399;">${totalFreeSlots}</div>
-          <div style="font-size:11px; color:var(--text-muted);">🟢 ${isRu ? "Общие окна" : "Bõş vaqtlar"}</div>
+          <div style="font-size:11px; color:var(--text-muted);">🟢 ${inLang("Общие окна", "Bõş vaqtlar", "Common free time")}</div>
         </div>
         <div style="width:1px; height:28px; background:var(--border);"></div>
         <div style="text-align:center;">
           <div style="font-size:18px; font-weight:800; color:#38bdf8;">${totalSharedSlots}</div>
-          <div style="font-size:11px; color:var(--text-muted);">🤝 ${isRu ? "Общие пары" : "Umumiy dars"}</div>
+          <div style="font-size:11px; color:var(--text-muted);">🤝 ${inLang("Общие пары", "Umumiy dars", "Shared classes")}</div>
         </div>
       </div>`;
   }
 
   if (!htmlSections.length) {
-    box.innerHTML = `<div class="empty-msg">${isRu ? "В этот день по выбранному фильтру совпадений нет. Попробуйте режим «🗓 Вся неделя»!" : "Bu kuni mos keluvçi vaqt topilmadi. «🗓 Вся неделя» rejimini sinab kõring!"}</div>`;
+    box.innerHTML = `<div class="empty-msg">${inLang("В этот день по выбранному фильтру совпадений нет. Попробуйте режим «🗓 Вся неделя»!", "Bu kuni mos keluvçi vaqt topilmadi. «🗓 Butun hafta» rejimini sinab kõring!", "Nothing matches on this day. Try “🗓 Whole week”.")}</div>`;
     return;
   }
   box.innerHTML = htmlSections.join("");

@@ -16,7 +16,7 @@ async function renderExamsTab() {
   }
 
   if (!Array.isArray(STATE.examsData) || !STATE.examsData.length || STATE._examsStale) {
-    if (box) box.innerHTML = `<div class="empty-msg" style="padding:16px;">⏳ ${isRu ? "Загрузка расписания сессии…" : "Yuklanmoqda…"}</div>`;
+    if (box) box.innerHTML = `<div class="empty-msg" style="padding:16px;">⏳ ${inLang("Загрузка расписания сессии…", "Imtihon jadvali yuklanmoqda…", "Loading the exam timetable…")}</div>`;
     try {
       const res = await apiJson(`/api/uwed?action=specials&lang=${encodeURIComponent(STATE.lang)}`);
       STATE.examsData = res && Array.isArray(res.items) ? res.items : [];

@@ -144,7 +144,7 @@ async function searchStudentsAndStreams(q) {
             if (!matchedStreams.has(grpKey) && matchedStreams.size < 15) {
               matchedStreams.set(grpKey, {
                 code: pClean,
-                title: `Guruh ${pClean} (Группа ${pClean})`,
+                title: inLang(`Группа ${pClean}`, `Guruh ${pClean}`, `Group ${pClean}`),
                 spec: ev.t || "Dars jadvali",
                 instr: ev.i || "",
                 is_group: true,
@@ -172,7 +172,7 @@ async function searchStudentsAndStreams(q) {
       ? `openPersonModal('STUDENT', ${jsArg(`grp:${code}`)}, ${jsArg(`Guruh: ${code}`)})`
       : `openStreamModal(${jsArg(code)})`;
     const icon = st.is_group ? "👥" : "📚";
-    const label = st.is_group ? `Guruh / Группа: <b>${esc(st.code)}</b>` : esc(`${t.streamItem}: ${st.code} — ${toNewUz(st.title)}`);
+    const label = st.is_group ? `${inLang("Группа", "Guruh", "Group")}: <b>${esc(st.code)}</b>` : esc(`${t.streamItem}: ${st.code} — ${toNewUz(st.title)}`);
     html += `
       <div class="list-item" onclick="${clickCall}">
         <div class="list-main">
