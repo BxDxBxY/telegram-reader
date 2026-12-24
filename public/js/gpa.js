@@ -243,7 +243,7 @@ function recalcGpaSummary() {
     }
   }
   const profGpa = document.getElementById("profGpaVal");
-  if (profGpa) profGpa.textContent = `${gpa} / 5.0`;
+  if (profGpa) profGpa.textContent = sumK ? `${gpa} / 5.0` : "—";
 }
 
 function toggleHemisImportBox() {

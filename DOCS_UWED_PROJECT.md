@@ -125,8 +125,13 @@ telegram-reader/
 │   ├── bot/              #   bot screens, commands and texts
 │   ├── storage/          #   database backends: Gist, Upstash Redis, memory
 │   └── *.js              #   time, timetable, alerts, jobs, tickets, search…
-├── public/               # Mini App (index.html), admin panel, offline snapshot
-├── scripts/set-webhook.js
+├── public/               # Mini App and admin panel, no build step
+│   ├── index.html, css/  #   markup and styles
+│   ├── js/               #   core.js (requests, escaping), app.js (start-up), one file per tab
+│   ├── admin.html, admin.js
+│   ├── sw.js             #   offline copy of the app and the timetable
+│   └── snapshot.json     #   last-resort timetable
+├── scripts/              # set-webhook.js, dev-server.js
 ├── tests/js/             # npm test
 ├── docs/DEPLOY.md        # environment, webhook, schedulers, storage, troubleshooting
 ├── uwed_campus_*.py, uwed_polite_mirror.py, *.bat   # optional campus PC relay
@@ -140,17 +145,17 @@ telegram-reader/
 1. **`home` (Home Hub):** Real-time free classroom counters by block (A, B, D), quick search bar, hero radar card, and bento shortcuts.
 2. **`rooms` (Classrooms):** Filter 231 rooms by block (A, B, D), floor (1–7), pair slot, and occupancy status (`🔥 Best Picks` for all-day free rooms).
 3. **`events` (Campus Events & Telegram News):** Automated feed from tracked UWED Telegram channels with 1-tap links to original posts and calendar sync.
-4. **`teachers` (Faculty Radar):** Real-time pair status of professors (e.g. `📍 In Class Now: B-509 until 11:05` or `☕ Free Window`).
+4. **`teachers` (Faculty Radar):** Real-time pair status of professors (e.g. `📍 In Class Now: B-509 until 11:05` or `☕ Free Window`). A profile shows weekly load, groups, subjects, usual rooms and gaps between classes.
 5. **`students` (Student Search):** Student timetable lookup by HEMIS ID or full name.
 6. **`overlap` (Mutual Window Finder):** Compares two students or student vs teacher to find shared free study periods.
 7. **`profile` (Personal Profile):** User identity card, pinned schedule, GPA summary, theme switch, and registered events list.
-8. **`map` (3D Interactive Campus Map):** Three.js / Canvas visualization of Blocks A, B, and D with live room occupancy overlay.
+8. **`map` (3D Interactive Campus Map):** MapLibre view (loaded when first opened, with a drawn 2D plan as fallback) of Blocks A, B, and D with live room occupancy overlay.
 9. **`moodle` (Moodle JIDU Guide):** Study resources, deadline reminders, and academic links.
-10. **`gpa` (HEMIS GPA Calculator):** 5-point and 4-point credit-weighted GPA calculator with official UWED grading scales.
+10. **`gpa` (HEMIS GPA Calculator):** 5-point and 4-point credit-weighted GPA calculator. Subjects come from HEMIS or the timetable; scores are never invented.
 11. **`opps` (International Opportunities):** Grants, exchange programs, and diplomatic internships.
 12. **`docs` (Rectorate & Charters):** Leadership contacts, student rights charter, and academic regulations.
 13. **`lf` (Lost & Found & Book Swap):** Community board for lost campus items and textbook exchange.
-14. **`feedback` (Feedback & Inquiries):** Rating and suggestion portal with direct Telegram admin notifications.
+14. **`feedback` (Feedback & Inquiries):** Tickets with categories, statuses and a reply thread in both the Mini App and the bot; administrators answer from Telegram or the admin panel.
 
 ---
 
