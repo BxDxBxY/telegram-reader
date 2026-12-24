@@ -159,8 +159,8 @@ async function overlaySpecialsIntoRooms() {
   }
   STATE.specialsOverlaid = true;
   if (changed) {
-    try { renderHomeDashboard(); } catch (_) {}
-    try { renderRoomsTab(); } catch (_) {}
+    safely("renderHomeDashboard", renderHomeDashboard);
+    safely("renderRoomsTab", renderRoomsTab);
   }
 }
 
@@ -304,7 +304,7 @@ function renderRoomsTab() {
 
   const grid = document.getElementById("roomsGrid");
   if (STATE.building !== "ALL") {
-    try { renderFloorPills(); } catch (_) {}
+    safely("renderFloorPills", renderFloorPills);
   }
   if (items.length === 0) {
     grid.innerHTML = `<div class="empty-msg" style="grid-column: 1 / -1;">${t.noRoomsMatch}</div>`;

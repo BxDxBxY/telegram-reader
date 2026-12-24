@@ -119,3 +119,9 @@ test("the week changes on Sunday, in Tashkent time", () => {
   assert.equal(at("2026-12-19T22:00:00+05:00"), "2026-12-21 1 false 2026-12-26"); // Saturday, classes are over
   assert.equal(at("2026-12-18T22:00:00+05:00"), "2026-12-19 1 false 2026-12-19");
 });
+
+test("no error is swallowed in silence", () => {
+  const dirs = ["../../lib", "../../lib/api", "../../lib/bot", "../../lib/storage", "../../api"].map((d) => path.join(__dirname, d));
+  const files = [...dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".js")).map((f) => path.join(d, f)))].map((f) => [f, fs.readFileSync(f, "utf8")]);
+  for (const [f, src] of [...Object.entries(code), ...files]) assert.ok(!/catch\s*(\(\w+\))?\s*\{\s*\}/.test(src), `${f}: empty catch`);
+});

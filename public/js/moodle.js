@@ -8,7 +8,9 @@ function initMoodleTab() {
         renderMoodleDashboard(parsed);
         return;
       }
-    } catch (_) {}
+    } catch (e) {
+      console.warn("saved Moodle data:", e);
+    }
   }
   document.getElementById("moodleLoginCard").style.display = "block";
   document.getElementById("moodleConnectedView").style.display = "none";
@@ -55,10 +57,10 @@ async function submitMoodleLogin() {
       STATE.serverMoodle = { ...moodlePayload, connected: Boolean(synced && synced.synced) };
 
       // Unify Moodle -> GPA & Profile & Schedule & Home Hub
-      try { syncMoodleGradesToGpa(data); } catch (_) {}
-      try { autoLinkStudentFromMoodle(moodlePayload.fullname); } catch (_) {}
-      try { renderProfileTab(); } catch (_) {}
-      try { renderHomeDashboard(); } catch (_) {}
+      safely("syncMoodleGradesToGpa", () => syncMoodleGradesToGpa(data));
+      safely("autoLinkStudentFromMoodle", () => autoLinkStudentFromMoodle(moodlePayload.fullname));
+      safely("renderProfileTab", renderProfileTab);
+      safely("renderHomeDashboard", renderHomeDashboard);
       showToast(inLang("✅ Moodle подключён, бот будет напоминать о дедлайнах", "✅ Moodle ulandi, bot dedlaynlarni eslatadi", "✅ Moodle connected. The bot will remind you of deadlines"));
 
       // If user was verifying to register for an event, resume registration
@@ -100,7 +102,9 @@ function getVerifiedMoodleIdentity() {
         grades: parsed.grades || [],
       };
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("Moodle identity:", e);
+  }
   return null;
 }
 
@@ -140,7 +144,7 @@ function syncMoodleGradesToGpa(moodleData) {
     localStorage.setItem("uwed_gpa_source", "moodle");
     localStorage.setItem("uwed_gpa_period", inLang("Текущий семестр (Moodle)", "Joriy semestr (Moodle)", "Current semester (Moodle)"));
     saveGpaState();
-    try { renderGpaTab(); } catch (_) {}
+    safely("renderGpaTab", renderGpaTab);
   }
 }
 
@@ -163,7 +167,9 @@ async function autoLinkStudentFromMoodle(fullname, groupName = "") {
         savePinnedProfile("STUDENT", first.id, first.full_name || fullname || groupName);
         return;
       }
-    } catch (_) {}
+    } catch (e) {
+      console.warn("student search:", e);
+    }
   }
   // Fallback: pin group directly if HEMIS gave us a group name
   if (groupName && String(groupName).trim().length >= 2) {
@@ -184,14 +190,16 @@ async function refreshMoodleData() {
       localStorage.setItem("uwed_moodle_cache", JSON.stringify(data));
       renderMoodleDashboard(data);
       syncLocalMoodleToServer(data);
-      try { syncMoodleGradesToGpa(data); } catch (_) {}
-      try { renderProfileTab(); } catch (_) {}
-      try { renderHomeDashboard(); } catch (_) {}
+      safely("syncMoodleGradesToGpa", () => syncMoodleGradesToGpa(data));
+      safely("renderProfileTab", renderProfileTab);
+      safely("renderHomeDashboard", renderHomeDashboard);
       showToast(inLang("✅ Moodle обновлён", "✅ Moodle yangilandi", "✅ Moodle updated"));
     } else if (data && data.error === "need_login") {
       logoutMoodle();
     }
-  } catch (_) {}
+  } catch (e) {
+    showToast(`⚠️ ${apiErrorText(e)}`);
+  }
 }
 
 function logoutMoodle() {
@@ -200,8 +208,8 @@ function logoutMoodle() {
   STATE.serverMoodle = { connected: false };
   if (hasTelegramIdentity()) apiQuiet("/api/telemetry?action=sync_moodle", { moodle: { disconnect: true } });
   initMoodleTab();
-  try { renderProfileTab(); } catch (_) {}
-  try { renderHomeDashboard(); } catch (_) {}
+  safely("renderProfileTab", renderProfileTab);
+  safely("renderHomeDashboard", renderHomeDashboard);
 }
 
 function syncDigestTimeUI(hhmm, leadMins) {
@@ -288,10 +296,7 @@ function openMoodleGrade(courseId) {
   const url = courseId
     ? `https://moodle.uwed.uz/grade/report/user/index.php?id=${courseId}`
     : "https://moodle.uwed.uz/grade/report/overview/index.php";
-  try {
-    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(url);
-    else window.open(url, "_blank");
-  } catch (_) { try { window.open(url, "_blank"); } catch (e) {} }
+  openTgPostLink(url);
 }
 
 function renderMoodleDashboard(data) {
@@ -590,7 +595,9 @@ function initHomeScreenShortcutPrompt() {
         }
       });
       return;
-    } catch (_) {}
+    } catch (e) {
+      console.warn("home screen status:", e);
+    }
   }
   // Show banner if Telegram addToHomeScreen is supported or in mobile browser
   if ((tg && typeof tg.addToHomeScreen === "function") || _deferredPwaPrompt || /iPhone|iPad|Android/i.test(navigator.userAgent)) {
@@ -615,7 +622,9 @@ function triggerAddToHomeScreen() {
       const banner = document.getElementById("homeShortcutBanner");
       if (banner) banner.style.display = "none";
       return;
-    } catch (_) {}
+    } catch (e) {
+      console.warn("home screen shortcut:", e);
+    }
   }
   if (_deferredPwaPrompt) {
     _deferredPwaPrompt.prompt();

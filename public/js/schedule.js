@@ -441,7 +441,7 @@ function openClassDetailModal(ev, slotObj, fallbackRoom = "") {
 
 function renderClassAttendanceCard(classTitle, instructor, slotObj, attBox) {
   let hp = null;
-  try { hp = JSON.parse(localStorage.getItem("uwed_hemis_profile") || "null"); } catch (_) {}
+  hp = readJson("uwed_hemis_profile");
   const att = hp && hp.attendance;
   attBox.style.display = "block";
   if (!att) {
@@ -507,7 +507,7 @@ function bindClassToMoodleCourse(normKey, courseId, classTitle) {
   const map = getClassMoodleMap();
   if (courseId) map[normKey] = Number(courseId);
   else delete map[normKey];
-  try { localStorage.setItem("uwed_class_moodle_map", JSON.stringify(map)); } catch (_) {}
+  saveJson("uwed_class_moodle_map", map);
   const matBox = document.getElementById("cdMoodleMaterialsBox");
   if (matBox && courseId) loadClassMoodleMaterials(classTitle, matBox, Number(courseId));
 }

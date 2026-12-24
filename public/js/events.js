@@ -110,6 +110,7 @@ function syncSubscription(pin, events = null, week = null) {
 /** Load the pinned timetable: the saved copy at once, then the current one. */
 async function loadPinnedScheduleEvents() {
   const pin = readPin();
+  Object.assign(STATE, { pinnedWeeks: {}, pinnedWeeksAsked: new Set(), pinnedWeek: computeDateForWeekday(null, 1) });
   if (!pin) return (STATE.pinnedScheduleEvents = []);
   const cacheKey = `uwed_sched_${pin.kind}_${pin.id}`;
   const cached = readJson(cacheKey, []);
@@ -119,7 +120,8 @@ async function loadPinnedScheduleEvents() {
   // An empty week is a real answer (holidays); a failed request is not.
   if (loaded.live || loaded.events.length) {
     STATE.pinnedScheduleEvents = loaded.events;
-    try { localStorage.setItem(cacheKey, JSON.stringify(loaded.events)); } catch (_) { /* storage is full */ }
+    if (loaded.week) STATE.pinnedWeek = loaded.week;
+    saveJson(cacheKey, loaded.events);
   }
   if (loaded.live && loaded.events.length) {
     // Write to the database only when something has changed.
@@ -132,6 +134,35 @@ async function loadPinnedScheduleEvents() {
   return STATE.pinnedScheduleEvents || [];
 }
 
+/** Pinned classes of a week (by its Monday), or null when they are not loaded. */
+function pinnedWeekEvents(monday) {
+  const known = (STATE.pinnedWeeks || {})[monday];
+  if (known) return known;
+  const list = STATE.pinnedScheduleEvents || [];
+  return monday === STATE.pinnedWeek && list.length ? list : null;
+}
+
+/** Load the pinned timetable for the weeks of these events. Tells whether anything new arrived. */
+async function loadPinnedWeeks(events) {
+  const pin = readPin();
+  if (!pin || pin.kind === "STREAM") return false;
+  const weeks = [...new Set(events.map((ev) => normalizeDateStr(ev.date)).filter(Boolean).map((d) => computeDateForWeekday(d, 1)))]
+    .filter((w) => w >= computeDateForWeekday(null, 1) && !pinnedWeekEvents(w) && !STATE.pinnedWeeksAsked.has(w)).slice(0, 4);
+  let added = false;
+  await Promise.all(weeks.map(async (week) => {
+    STATE.pinnedWeeksAsked.add(week);
+    try {
+      const data = await api(`/api/uwed?action=events&type=${pin.kind}&id=${encodeURIComponent(pin.id)}&date=${week}&lang=${encodeURIComponent(STATE.lang)}`);
+      if (!Array.isArray(data.data) || data.fallback || data.stale) return;
+      STATE.pinnedWeeks[week] = data.data;
+      added = true;
+    } catch (e) {
+      STATE.pinnedWeeksAsked.delete(week); // ask again next time
+    }
+  }));
+  return added;
+}
+
 function checkEventTimetableConflict(event) {
   if (!event) return null;
   const evDate = normalizeDateStr(event.date);
@@ -140,10 +171,8 @@ function checkEventTimetableConflict(event) {
     return { hasConflict: false, isDayOff: true, wday: 7 };
   }
 
-  const schedEvents = STATE.pinnedScheduleEvents || [];
-  if (!schedEvents.length) {
-    return null;
-  }
+  const schedEvents = pinnedWeekEvents(computeDateForWeekday(evDate, 1));
+  if (!schedEvents) return null; // that week's timetable is not known
 
   const dayClasses = schedEvents.filter((c) => Number(c.week_day) === wday);
   if (!dayClasses.length) {
@@ -227,7 +256,7 @@ function closeConflictModal() {
   document.getElementById("conflictModal").classList.remove("open");
 }
 
-function toggleEventAttendance(evId) {
+async function toggleEventAttendance(evId) {
   haptic("medium");
   const ev = (STATE.campusEvents || []).find((x) => x.id === evId);
   if (!ev) return;
@@ -247,6 +276,7 @@ function toggleEventAttendance(evId) {
     return;
   }
 
+  await loadPinnedWeeks([ev]);
   const conflict = checkEventTimetableConflict(ev);
   if (conflict && conflict.hasConflict) {
     openConflictModal(ev, conflict);
@@ -258,7 +288,7 @@ function toggleEventAttendance(evId) {
 
 function setAttending(list) {
   STATE.attendingEvents = list;
-  try { localStorage.setItem("uwed_attending_events", JSON.stringify(list)); } catch (_) { /* storage is full */ }
+  saveJson("uwed_attending_events", list);
   renderEventsTab();
   renderProfileTab();
   if (document.getElementById("detailModal").classList.contains("open")) renderModalContent();
@@ -457,6 +487,7 @@ function renderEventsTab() {
   const pageSize = 10;
   const visibleCount = STATE.eventsPage * pageSize;
   const paged = list.slice(0, visibleCount);
+  loadPinnedWeeks(paged).then((added) => { if (added && STATE.tab === "events") renderEventsTab(); });
   if (pBox) pBox.style.display = list.length > visibleCount ? "block" : "none";
 
   const catLabels = {

@@ -31,10 +31,37 @@ function safeHref(v) {
   return /^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(s) ? esc(s) : "#";
 }
 
+/** Saved on this device; `fallback` when missing or damaged. */
+function readJson(key, fallback = null) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function saveJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn(`${key} not saved:`, e); // storage is full or closed
+  }
+}
+
+/** Run one step so that its failure does not stop the steps after it. */
+function safely(name, fn) {
+  try {
+    return fn();
+  } catch (e) {
+    console.error(`${name} failed:`, e);
+    return undefined;
+  }
+}
+
 function haptic(type = "light") {
   try {
     if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
-  } catch (_) {}
+  } catch (_) { /* an effect, never worth stopping for */ }
 }
 
 // Reformed Uzbek Alphabet Converter (A..Z, Õ õ, Ğ ğ, Ş ş, Ç ç; 'ng' stays 'ng'!)
@@ -217,7 +244,7 @@ function showToast(msg, duration = 2600) {
     el._hideTimer = setTimeout(() => {
       el.style.opacity = "0";
     }, duration);
-  } catch (_) {}
+  } catch (_) { /* an effect, never worth stopping for */ }
 }
 
 async function performSystemFix() {

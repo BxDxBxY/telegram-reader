@@ -331,9 +331,7 @@ function closeModal() {
   if (rb) rb.style.display = "none";
   const hBox = document.getElementById("heroGlobalSearchResults");
   if (hBox) hBox.style.display = "none";
-  try {
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  } catch (_) {}
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 
 function savePinnedProfile(kind, id, title) {
@@ -352,7 +350,7 @@ function savePinnedProfile(kind, id, title) {
 
 function removePinnedProfile() {
   localStorage.removeItem("uwed_pinned_profile");
-  STATE.pinnedScheduleEvents = [];
+  Object.assign(STATE, { pinnedScheduleEvents: [], pinnedWeeks: {}, pinnedWeeksAsked: new Set() });
   localStorage.removeItem("uwed_synced_schedule");
   if (hasTelegramIdentity()) apiQuiet("/api/telemetry", { action: "unpin_profile", subscription: { target_id: "none", remove: true } });
   renderSavedProfileBanner();

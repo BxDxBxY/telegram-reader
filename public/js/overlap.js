@@ -87,15 +87,11 @@ function removeOverlapPerson(idx) {
 
 async function fillOverlapMe() {
   haptic("light");
-  try {
-    const raw = localStorage.getItem("uwed_pinned_profile");
-    if (raw) {
-      const p = JSON.parse(raw);
-      await addOverlapPerson(p.kind, p.id, `🎓 ${p.title}`);
-      showToast(inLang("✅ Вы добавлены в список", "✅ Siz rõyxatga qõşildingiz", "✅ You are on the list"));
-      return;
-    }
-  } catch (_) {}
+  const p = readPin();
+  if (p) {
+    await addOverlapPerson(p.kind, p.id, `🎓 ${p.title}`);
+    return showToast(inLang("✅ Вы добавлены в список", "✅ Siz rõyxatga qõşildingiz", "✅ You are on the list"));
+  }
   showToast(inLang("Сначала закрепите своё расписание в разделе «Студенты» или «Профиль»", "Avval «Talabalar» yoki «Profil» bõlimida jadvalingizni biriktiring", "Pin your timetable in Students or Profile first"));
 }
 
@@ -120,13 +116,8 @@ function openFreeRoomsForSlot(slotId, dayNum = null) {
 
 async function initOverlapDefaults() {
   if (!STATE.overlapPeople || !STATE.overlapPeople.length) {
-    try {
-      const raw = localStorage.getItem("uwed_pinned_profile");
-      if (raw) {
-        const p = JSON.parse(raw);
-        await addOverlapPerson(p.kind, p.id, `🎓 ${p.title}`);
-      }
-    } catch (_) {}
+    const p = readPin();
+    if (p) await addOverlapPerson(p.kind, p.id, `🎓 ${p.title}`);
   }
   renderOverlapSelectedChips();
   renderOverlapOutput();
@@ -162,7 +153,9 @@ function onOverlapMultiSearch() {
           items.push({ kind: "STUDENT", id: s.id, title: `🎓 ${resolved.name}` });
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      console.warn("people search failed:", e); // groups on the device are still found below
+    }
 
     const qUp = q.toUpperCase();
     for (const r of STATE.rooms) {

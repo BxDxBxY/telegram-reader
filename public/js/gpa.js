@@ -1,23 +1,13 @@
 /* ─── OFFICIAL GPA CALCULATOR (STRICT CURRICULUM ONLY) ─── */
-let gpaSubjects = (() => {
-  try {
-    const s = JSON.parse(localStorage.getItem("uwed_official_gpa_subjects") || "null");
-    if (Array.isArray(s) && s.length) return s;
-  } catch (_) {}
-  return [
-    { name: "Xalqaro munosabatlar nazariyasi", credit: 6, score: 90, code: "IR-101" },
-    { name: "Xalqaro ommaviy huquq", credit: 6, score: 86, code: "IL-201" },
-    { name: "Diplomatik protokol va etiket", credit: 4, score: 94, code: "DP-202" },
-    { name: "Diplomatik yozishma va muzokaralar", credit: 4, score: 92, code: "DN-301" },
-    { name: "Chet tili (Ingliz tili C1)", credit: 4, score: 95, code: "EN-401" },
-  ];
-})();
-
-function saveGpaState() {
-  try {
-    localStorage.setItem("uwed_official_gpa_subjects", JSON.stringify(gpaSubjects));
-  } catch (_) {}
+// Older versions started with five made-up subjects; drop them if they are still saved.
+const isSampleGpa = (list) => list.length > 0 && list.every((r) => ["IR-101", "IL-201", "DP-202", "DN-301", "EN-401"].includes(r.code));
+let gpaSubjects = readJson("uwed_official_gpa_subjects", []);
+if (!Array.isArray(gpaSubjects) || isSampleGpa(gpaSubjects)) {
+  gpaSubjects = [];
+  localStorage.removeItem("uwed_hemis_gpa_val");
 }
+
+const saveGpaState = () => saveJson("uwed_official_gpa_subjects", gpaSubjects);
 
 async function loadOfficialGpaFromSchedule() {
   haptic("medium");
@@ -25,36 +15,21 @@ async function loadOfficialGpaFromSchedule() {
   const stEl = document.getElementById("gpaSummaryMeta");
   if (stEl) stEl.textContent = t.searching || "Yuklanmoqda...";
 
-  const pinnedRaw = localStorage.getItem("uwed_pinned_profile");
-  let courses = [];
-  if (pinnedRaw) {
-    try {
-      const p = JSON.parse(pinnedRaw);
-      const evs = await fetchPersonScheduleEvents(p.kind, p.id);
-      const courseMap = new Map();
-      for (const e of evs) {
-        const title = e.title || e.lesson_name;
-        if (title && !courseMap.has(title)) {
-          courseMap.set(title, {
-            name: title,
-            credit: 4,
-            score: 85,
-            code: e.code || "",
-          });
-        }
-      }
-      courses = Array.from(courseMap.values());
-    } catch (_) {}
+  const pin = readPin();
+  if (!pin) {
+    showToast(inLang("Сначала закрепите своё расписание", "Avval jadvalingizni biriktiring", "Pin your timetable first"));
+    return renderGpaTab();
   }
-
+  const { events, live } = await loadPersonSchedule(pin.kind, pin.id);
+  const courses = [];
+  for (const e of events) {
+    const name = e.title || e.lesson_name;
+    // The score stays empty: only the student knows it.
+    if (name && !courses.some((c) => c.name === name)) courses.push({ name, credit: 4, score: "", code: e.code || "" });
+  }
   if (!courses.length) {
-    courses = [
-      { name: "Xalqaro munosabatlar nazariyasi", credit: 6, score: 90, code: "IR-101" },
-      { name: "Xalqaro ommaviy huquq", credit: 6, score: 86, code: "IL-201" },
-      { name: "Diplomatik protokol va etiket", credit: 4, score: 94, code: "DP-202" },
-      { name: "Diplomatik yozishma va muzokaralar", credit: 4, score: 92, code: "DN-301" },
-      { name: "Chet tili (Ingliz tili C1)", credit: 4, score: 95, code: "EN-401" },
-    ];
+    showToast(live ? inLang("На этой неделе занятий нет", "Bu hafta darslar yõq", "No classes this week") : inLang("⚠️ Расписание не загрузилось", "⚠️ Jadval yuklanmadi", "⚠️ The timetable did not load"));
+    return renderGpaTab();
   }
 
   gpaSubjects = courses;
@@ -70,12 +45,14 @@ function renderGpaTab() {
   const countEl = document.getElementById("gpaCourseCountBadge");
   if (countEl) countEl.textContent = t.gpaCoursesCount ? t.gpaCoursesCount(gpaSubjects.length) : `${gpaSubjects.length} ta fan`;
 
-  box.innerHTML = gpaSubjects
+  if (!gpaSubjects.length) {
+    box.innerHTML = `<div class="empty-msg">${inLang("Предметов пока нет. Войдите в HEMIS или загрузите предметы из своего расписания.", "Hozirça fanlar yõq. HEMISga kiring yoki fanlarni jadvalingizdan yuklang.", "No subjects yet. Sign in to HEMIS or load them from your timetable.")}</div>`;
+  } else box.innerHTML = gpaSubjects
     .map((r, i) => {
       const sc = Math.max(0, Math.min(100, Number(r.score) || 0));
       const gradeBadgeColor = sc >= 90 ? "#34d399" : sc >= 70 ? "#38bdf8" : sc >= 60 ? "#fbbf24" : "#fb7185";
       const gradeBadgeBg = sc >= 90 ? "rgba(16,185,129,0.18)" : sc >= 70 ? "rgba(56,189,248,0.18)" : sc >= 60 ? "rgba(245,158,11,0.18)" : "rgba(244,63,94,0.18)";
-      const gradeText = t.gpaGradeText ? t.gpaGradeText(sc) : (sc >= 90 ? "5 (A'lo)" : sc >= 70 ? "4 (Yaxshi)" : sc >= 60 ? "3 (Qoniqarli)" : "0 (Qarz)");
+      const gradeText = r.score === "" || r.score == null ? "—" : t.gpaGradeText ? t.gpaGradeText(sc) : (sc >= 90 ? "5 (A'lo)" : sc >= 70 ? "4 (Yaxshi)" : sc >= 60 ? "3 (Qoniqarli)" : "0 (Qarz)");
 
       return `
         <div class="panel" style="margin-bottom:8px; padding:12px;">
@@ -107,15 +84,15 @@ function renderGpaTab() {
     })
     .join("");
   recalcGpaSummary();
-  try { renderHemisCabinetPanes(); } catch (_) {}
+  safely("renderHemisCabinetPanes", renderHemisCabinetPanes);
 }
 
 function updateGpaRow(idx, field, val) {
   if (!gpaSubjects[idx]) return;
-  gpaSubjects[idx][field] = Number(val);
+  gpaSubjects[idx][field] = val === "" ? "" : Number(val);
   saveGpaState();
   recalcGpaSummary();
-  try { renderHemisCabinetPanes(); } catch (_) {}
+  safely("renderHemisCabinetPanes", renderHemisCabinetPanes);
 }
 
 function recalcGpaSummary() {
@@ -139,8 +116,8 @@ function recalcGpaSummary() {
   const metaEl = document.getElementById("gpaSummaryMeta");
   const periodEl = document.getElementById("gpaPeriodBadge");
   const badgeWrap = document.getElementById("gpaHonorBadgeWrap");
-  if (valEl) valEl.textContent = gpa;
-  if (scale4El) scale4El.textContent = `/ 5.0  (≈ ${gpa4} / 4.0)`;
+  if (valEl) valEl.textContent = sumK ? gpa : "—";
+  if (scale4El) scale4El.textContent = sumK ? `/ 5.0  (≈ ${gpa4} / 4.0)` : "";
   if (metaEl) metaEl.textContent = t.gpaSummaryMetaText ? t.gpaSummaryMetaText(sumK, Number(avg)) : `Jami kredit: ${sumK} · O'rtacha ball: ${avg} / 100`;
 
   // Show explicit Academic Period / Semester & Official HEMIS GPA if available
@@ -151,7 +128,8 @@ function recalcGpaSummary() {
       ? `📅 ${periodTxt} · 🏛 HEMIS GPA: ${hemisOfficial}`
       : `📅 ${periodTxt}`;
   }
-  localStorage.setItem("uwed_hemis_gpa_val", gpa);
+  if (sumK) localStorage.setItem("uwed_hemis_gpa_val", gpa);
+  else localStorage.removeItem("uwed_hemis_gpa_val");
 
   // Render HEMIS per-semester history if stored
   const histBox = document.getElementById("gpaHemisHistoryBox");
@@ -318,7 +296,9 @@ async function importFromHemis() {
         return;
       }
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("direct HEMIS request failed, asking the server:", e);
+  }
 
   try {
     const res = await api("/api/uwed?action=hemis_login", { body: { login, password } });
@@ -363,13 +343,13 @@ function applyHemisResponse(res) {
   };
   localStorage.setItem("uwed_hemis_profile", JSON.stringify(fullProfile));
   if (res.me) {
-    try { autoLinkStudentFromMoodle(res.me.full_name, res.me.group); } catch (_) {}
-    try { syncHemisToBot(res, pLabel); } catch (_) {}
+    safely("autoLinkStudentFromMoodle", () => autoLinkStudentFromMoodle(res.me.full_name, res.me.group));
+    safely("syncHemisToBot", () => syncHemisToBot(res, pLabel));
   }
   saveGpaState();
   renderGpaTab();
-  try { renderHomeDashboard(); } catch (_) {}
-  try { renderProfileTab(); } catch (_) {}
+  safely("renderHomeDashboard", renderHomeDashboard);
+  safely("renderProfileTab", renderProfileTab);
   return pLabel;
 }
 
@@ -402,7 +382,7 @@ function logoutHemis() {
   haptic("light");
   ["uwed_hemis_token", "uwed_hemis_profile", "uwed_hemis_official_gpa", "uwed_hemis_gpa_history", "uwed_hemis_semesters", "uwed_hemis_cur_sem"].forEach((k) => localStorage.removeItem(k));
   renderGpaTab();
-  try { renderProfileTab(); } catch (_) {}
+  safely("renderProfileTab", renderProfileTab);
   showToast(inLang("Вы вышли из HEMIS", "HEMIS dan çiqdingiz", "Signed out of HEMIS"));
 }
 
@@ -419,7 +399,7 @@ function switchHemisSubTab(sub) {
 
 function renderHemisCabinetPanes() {
   let hp = null;
-  try { hp = JSON.parse(localStorage.getItem("uwed_hemis_profile") || "null"); } catch (_) {}
+  hp = readJson("uwed_hemis_profile");
   const loginInp = document.getElementById("hemisLoginInp");
   const savedLogin = localStorage.getItem("uwed_hemis_login_id");
   if (loginInp && savedLogin && !loginInp.value) loginInp.value = savedLogin;

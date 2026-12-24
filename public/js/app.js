@@ -128,14 +128,6 @@ window.quickToggleMaintFromMiniApp = async function() {
   }
 };
 
-function readJson(key, fallback = null) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
-
 function syncLocalMoodleToServer(parsed) {
   if (!parsed || !parsed.token || !hasTelegramIdentity()) return;
   apiQuiet("/api/telemetry?action=sync_moodle", {
@@ -153,15 +145,6 @@ function syncLocalMoodleToServer(parsed) {
 }
 
 /** Rendering of one section must never stop the others. */
-function safely(name, fn) {
-  try {
-    return fn();
-  } catch (e) {
-    console.error(`${name} failed:`, e);
-    return undefined;
-  }
-}
-
 function openGate() {
   if (STATE.isBlocked || STATE.isMaintenanceBlocked) return;
   const gate = document.getElementById("uwedAccessGate");

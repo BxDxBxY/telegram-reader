@@ -137,7 +137,7 @@ function applyMapDisplayMode(mode) {
     if (satBtn) satBtn.style.display = "inline-flex";
     if (btn) btn.textContent = inLang("🗺 2D Схема", "🗺 2D Sxema", "🗺 2D plan");
     if (uwedMapInstance) {
-      requestAnimationFrame(() => { try { uwedMapInstance.resize(); } catch (_) {} });
+      requestAnimationFrame(() => { safely("map resize", () => uwedMapInstance.resize()); });
     }
   }
 }
@@ -219,8 +219,8 @@ async function initMap3D(force3D = false) {
   applyMapDisplayMode("3d");
   if (uwedMapInstance) {
     requestAnimationFrame(() => {
-      try { uwedMapInstance.resize(); } catch (_) {}
-      setTimeout(() => { try { uwedMapInstance.resize(); } catch (_) {} }, 180);
+      safely("map resize", () => uwedMapInstance.resize());
+      setTimeout(() => { safely("map resize", () => uwedMapInstance.resize()); }, 180);
     });
     return;
   }
@@ -258,7 +258,7 @@ async function initMap3D(force3D = false) {
       uwedMapInstance.on("load", () => {
         uwedMap3DLoaded = true;
         clearTimeout(loadWatchdog);
-        try { uwedMapInstance.resize(); } catch (_) {}
+        safely("map resize", () => uwedMapInstance.resize());
         try {
           uwedMapInstance.addSource("uwed-3d-buildings", {
             type: "geojson",
@@ -275,7 +275,9 @@ async function initMap3D(force3D = false) {
               "fill-extrusion-opacity": 0.85,
             },
           });
-        } catch (_) {}
+        } catch (e) {
+          console.warn("3D buildings:", e);
+        }
         renderMap3DPins();
       });
     } catch (_) {

@@ -24,7 +24,9 @@ async function fetchTeachersLive(q) {
       }
       renderTeachersList(q);
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("teacher search failed:", e); // the list on the device is already shown
+  }
 }
 
 function findTeacherCurrentLocation(tid) {
@@ -111,6 +113,7 @@ async function searchStudentsAndStreams(q) {
   const t = T();
   const container = document.getElementById("studentsList");
   let html = "";
+  let failed = "";
 
   try {
     const data = await api(`/api/uwed?action=search_students&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(STATE.lang)}`);
@@ -129,7 +132,9 @@ async function searchStudentsAndStreams(q) {
         </div>
       `;
     }
-  } catch (_) {}
+  } catch (e) {
+    failed = apiErrorText(e);
+  }
 
   const qUp = q.toUpperCase();
   const matchedStreams = new Map();
@@ -184,5 +189,6 @@ async function searchStudentsAndStreams(q) {
     `;
   }
 
-  container.innerHTML = html || `<div class="empty-msg">${t.noRoomsMatch}</div>`;
+  if (failed) html += `<div class="empty-msg">⚠️ ${esc(failed)}</div>`;
+  container.innerHTML = html || `<div class="empty-msg">${inLang("Никого не нашли", "Heç kim topilmadi", "Nobody found")}</div>`;
 }

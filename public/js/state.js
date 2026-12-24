@@ -20,6 +20,9 @@ const STATE = {
   walkingTarget: "A",
   trackedChannels: ["uwed_official"],
   attendingEvents: [],
+  pinnedWeek: null, // Monday of pinnedScheduleEvents; other weeks are in pinnedWeeks
+  pinnedWeeks: {},
+  pinnedWeeksAsked: new Set(),
   selectedDateStr: new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10),
   slots: [
     { id: 1, start_time: "08:30", end_time: "09:40" },
@@ -404,7 +407,9 @@ function applyTranslations() {
       try {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.ok) renderMoodleDashboard(parsed);
-      } catch (_) {}
+      } catch (e) {
+        console.warn("saved Moodle data:", e);
+      }
     }
   }
   const detModal = document.getElementById("detailModal");

@@ -54,7 +54,7 @@ function renderHomeDashboard() {
     }
     if (gpaValEl) {
       const calcGpa = document.getElementById("gpaCalculatedVal");
-      const savedGpa = localStorage.getItem("uwed_hemis_gpa_val") || (calcGpa && calcGpa.textContent !== "0.00" ? calcGpa.textContent : "");
+      const savedGpa = localStorage.getItem("uwed_hemis_gpa_val") || (calcGpa && /^[\d.]+$/.test(calcGpa.textContent) && calcGpa.textContent !== "0.00" ? calcGpa.textContent : "");
       gpaValEl.textContent = savedGpa ? `${savedGpa} / 5.0` : (isRu ? "Открыть →" : (isEn ? "Open →" : "Oçiş →"));
     }
     if (schValEl) {
@@ -103,7 +103,9 @@ function renderHomeDashboard() {
         if (nextEx) {
           parts.push(`📝 <b>${inLang("Ближайший экзамен", "Yaqin imtihon", "Next exam")}:</b> ${esc(toNewUz(nextEx.subject || ""))} (${esc(nextEx.date)}${esc(nextEx.time ? ` ${nextEx.time}` : "")})`);
         }
-      } catch (_) {}
+      } catch (e) {
+        console.warn("next exam:", e);
+      }
       if (parts.length) {
         myDayBody.innerHTML = parts.map((p) => `<div style="margin-bottom:3px;">${p}</div>`).join("");
         myDayCard.style.display = "block";
@@ -111,10 +113,12 @@ function renderHomeDashboard() {
         myDayCard.style.display = "none";
       }
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("my day:", e);
+  }
 
   // Show Add-to-Home-Screen shortcut prompt banner when appropriate
-  try { initHomeScreenShortcutPrompt(); } catch (_) {}
+  safely("initHomeScreenShortcutPrompt", initHomeScreenShortcutPrompt);
 
   // Render Additional Campus Facilities strip from campus_data.json & snapshot rooms (C, TTJ-B, SOK, Basseyn, ECO, F, KPP)
   try {
@@ -136,7 +140,9 @@ function renderHomeDashboard() {
       strip.innerHTML = chips.join("");
       strip.style.display = chips.length ? "flex" : "none";
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("campus buildings:", e);
+  }
 }
 
 function openQuickFreeRooms() {
@@ -207,9 +213,7 @@ function setStudentAlias(id, name) {
   const clean = String(name || "").trim();
   if (clean) map[String(id)] = clean;
   else delete map[String(id)];
-  try {
-    localStorage.setItem("uwed_student_aliases", JSON.stringify(map));
-  } catch (_) {}
+  saveJson("uwed_student_aliases", map);
 }
 
 function resolveStudentDisplayName(s) {
@@ -237,7 +241,9 @@ function resolveStudentDisplayName(s) {
     if (!ownName && hp && hp.student_id_number && idNum && String(hp.student_id_number) === idNum && hp.full_name) {
       ownName = hp.full_name;
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("own name:", e);
+  }
 
   const bestTextName = alias || ownName || (partsName && !/^\d+$/.test(partsName) ? partsName : "") || (rawFull && !/^\d+$/.test(rawFull) ? rawFull : "");
   const isNumericOnly = !bestTextName;
@@ -272,12 +278,14 @@ function addToSearchHistory(entry) {
       ts: Date.now(),
     });
     localStorage.setItem("uwed_search_history_v1", JSON.stringify(list.slice(0, 12)));
-  } catch (_) {}
+  } catch (e) {
+    console.warn("search history:", e);
+  }
 }
 
 function clearSearchHistory() {
   haptic("light");
-  try { localStorage.removeItem("uwed_search_history_v1"); } catch (_) {}
+  localStorage.removeItem("uwed_search_history_v1");
   const hBox = document.getElementById("heroGlobalSearchResults");
   if (hBox) hBox.style.display = "none";
   if (STATE.tab === "students") renderStudentsDefault();

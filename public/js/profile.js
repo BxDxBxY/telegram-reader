@@ -4,7 +4,7 @@ function renderProfileTab() {
   const u = getCurrentUser();
   const verifiedMoodle = getVerifiedMoodleIdentity();
   let hemisProf = null;
-  try { hemisProf = JSON.parse(localStorage.getItem("uwed_hemis_profile") || "null"); } catch (_) {}
+  hemisProf = readJson("uwed_hemis_profile");
 
   const av = document.getElementById("profAvatar");
   if (av) {
@@ -163,8 +163,8 @@ function renderProfileTab() {
     }
   }
 
-  try { syncDigestTimeUI(); } catch (_) {}
-  try { renderProfileCalendar(); } catch (_) {}
+  safely("syncDigestTimeUI", syncDigestTimeUI);
+  safely("renderProfileCalendar", renderProfileCalendar);
 }
 
 let _profCalSlotCache = {};
@@ -209,7 +209,9 @@ async function renderProfileCalendar() {
   try {
     const hpCal = JSON.parse(localStorage.getItem("uwed_hemis_profile") || "null");
     hemisExamsAll = (hpCal && Array.isArray(hpCal.exams) ? hpCal.exams : []) || [];
-  } catch (_) {}
+  } catch (e) {
+    console.warn("HEMIS exams:", e);
+  }
 
   let stripHtml = "";
   for (let d = 1; d <= 6; d++) {
